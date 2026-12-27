@@ -187,3 +187,9 @@ nothing (the first faceoff never came because of one). Add its address to
 - `NHL_LAUNCHER_TEST=<s>[:<page 0-5>][:quit]`, `NHL_LAUNCHER_SHOT=<bmp>`, `NHL_LAUNCHER_MOUSE=...` (`launcher.h`): drive the launcher; `NHL_ESCAPE_AT=<frame>`: press Escape
 - `NHL_LIVE=<address>` the server, `NHL_NET_NAME=<name>`, `NHL_LIVE_KEY=<file>` another player's key, `NHL_NET_BIND=127.0.0.1` stay on this PC,
   `NHL_LIVE_TRACE=1`; without a server: `NHL_LIVE=` empty. A local one: `fourthdown-server --bind 127.0.0.1 --data <folder>`
+
+## Licence
+
+MIT, see `LICENSE`. It covers this repository's own code, not the game, which belongs to its publishers. Parts by others
+keep their own terms: `toolkit/` (the xboxrecomp patch: MIT, with some files LGPL-2.1-or-later; the licences are in
+that folder) and `src/recomp_manual.c`, which started as xboxrecomp's template (MIT, `toolkit/LICENSE.xboxrecomp`).
