@@ -44,7 +44,7 @@ void nhl_music_dir(const NhlSettings *s, char *out, int size);
  * Tests: NHL_LAUNCHER_TEST=<seconds>[:<page 0-5>][:quit]: that page, FACE OFF
  * (or QUIT) by itself after that time; NHL_LAUNCHER_SHOT=<file.bmp>: its last
  * frame; NHL_LAUNCHER_MOUSE="<ms>:<move|down|up>:<x>:<y>,<ms>:shot:<file.bmp>":
- * a scripted mouse (client pixels). */
+ * a scripted mouse (client pixels); NHL_LAUNCHER_IMAGE=<iso>: as if dropped on the window. */
 int nhl_launcher_run(NhlSettings *s);
 
 #ifdef __cplusplus

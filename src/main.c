@@ -571,7 +571,7 @@ static int run_game(void)
         if (!load_xbe(xbe_path, &xbe_data, &xbe_size)) {
             char msg[1400];
             snprintf(msg, sizeof msg, "Could not load %s.\n\n"
-                     "Start nhl2k5.exe --launcher and choose the folder with the "
+                     "Start nhl2k5.exe --launcher and choose the disc image or the folder with the "
                      "game's files (default.xbe and vcdata).", xbe_path);
             nhl_fail(msg);
             return 1;

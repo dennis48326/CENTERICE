@@ -20,6 +20,7 @@ extern "C" {
 #include <imgui_impl_sdl3.h>
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -29,6 +30,7 @@ extern "C" {
 #include <fstream>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -111,25 +113,24 @@ struct GameCheck {
   std::string title, id, region, error;
 };
 
-void check_game(GameCheck& c, const std::string& dir) {
-  c = GameCheck{};
-  c.dir = dir;
-  const std::string xbe = dir + "\\default.xbe";
-  std::ifstream f(xbe, std::ios::binary);
-  if (!f) {
-    c.error = "No default.xbe in this folder";
+// The build this program was made from: its link time (+0x114) and entry point (+0x128). The code of another one is elsewhere.
+const std::uint32_t kXbeTime = 0x411056FAu, kXbeEntry = 0xA8FD47DFu;
+
+void check_xbe(GameCheck& c, const unsigned char* head, std::size_t size) {  // default.xbe's first 4 KB
+  if (!size) {
+    c.error = "There is no default.xbe";
     return;
   }
-  std::vector<unsigned char> head(0x1000);
-  f.read(reinterpret_cast<char*>(head.data()), std::streamsize(head.size()));
-  if (f.gcount() < 0x180 || std::memcmp(head.data(), "XBEH", 4)) {
+  if (size < 0x180 || std::memcmp(head, "XBEH", 4)) {
     c.error = "default.xbe is not an Xbox executable";
     return;
   }
-  std::uint32_t base = 0, cert = 0;
+  std::uint32_t base = 0, cert = 0, time = 0, entry = 0;
+  std::memcpy(&time, &head[0x114], 4);
+  std::memcpy(&entry, &head[0x128], 4);
   std::memcpy(&base, &head[0x104], 4);
   std::memcpy(&cert, &head[0x118], 4);
-  if (cert > base && cert - base + 0xA4 <= f.gcount()) {
+  if (cert > base && cert - base + 0xA4 <= size) {
     const unsigned char* cb = &head[cert - base];
     std::uint32_t tid = 0, regions = 0;
     std::memcpy(&tid, cb + 8, 4);
@@ -150,8 +151,23 @@ void check_game(GameCheck& c, const std::string& dir) {
     c.error = "This is not ESPN NHL 2K5 (" + (c.title.empty() ? std::string("no title") : c.title) + ")";
     return;
   }
+  if (time != kXbeTime || entry != kXbeEntry) {
+    c.error = "This is another or a changed release of ESPN NHL 2K5" + (c.region.empty() ? "" : " (" + c.region + ")") +
+              ". Only the original North American disc works";
+    return;
+  }
   c.ok = true;
 }
+void check_game(GameCheck& c, const std::string& dir) {
+  c = GameCheck{};
+  c.dir = dir;
+  std::ifstream f(dir + "\\default.xbe", std::ios::binary);
+  std::vector<unsigned char> head(0x1000);
+  if (f) f.read(reinterpret_cast<char*>(head.data()), std::streamsize(head.size()));
+  check_xbe(c, head.data(), f || f.gcount() ? std::size_t(f.gcount()) : 0);
+}
+
+#include "disc_image.inc"
 
 // ---- State --------------------------------------------------------------------------------------------
 enum Page { PageGame, PageDisplay, PageGraphics, PageMusic, PageControls, PageOnline, PageCount };
@@ -173,6 +189,11 @@ struct Launcher {
   int page = PageGame;
   GameCheck game;
   Folder gameDir, musicDir;
+  Folder imagePick, imageDir;  // the disc image dialog's answer, and the folder to unpack into
+  char imageTo[1024] = {};
+  DiscImage image;
+  bool imageShown = false;
+  Unpacker unpack;
   std::string musicSeen;       // the folder counted
   double musicAt = -10;        // when
   int songs = 0, soundtracks = 0;
@@ -454,14 +475,121 @@ bool folder_row(Launcher& l, const char* id, Folder& f, const std::string& now) 
   return typed;
 }
 
+// ---- The disc image ------------------------------------------------------------------------------------
+std::string gb(std::uint64_t b) {
+  char t[32];
+  std::snprintf(t, sizeof t, "%.1f GB", double(b) / 1e9);
+  return t;
+}
+void image_picked(Launcher& l, const char* utf8) {
+  if (l.unpack.running) return;
+  l.image = open_image(utf8);
+  l.imageShown = true;
+  l.unpack.error.clear();
+  std::snprintf(l.imageTo, sizeof l.imageTo, "%s", free_name(exe_dir() + "game").c_str());
+  std::fprintf(stderr, "[launcher] disc image: %s, %u files, %llu bytes\n", l.image.error.empty() ? "good" : l.image.error.c_str(),
+               unsigned(l.image.files.size()), static_cast<unsigned long long>(l.image.bytes));
+}
+void image_poll(Launcher& l) {
+  std::string at, to;
+  {
+    std::lock_guard<std::mutex> lock(l.imagePick.mutex);
+    at.swap(l.imagePick.picked);
+  }
+  {
+    std::lock_guard<std::mutex> lock(l.imageDir.mutex);
+    to.swap(l.imageDir.picked);
+  }
+  if (!at.empty()) image_picked(l, at.c_str());
+  if (!to.empty() && !l.unpack.running) {
+    const std::string a = to_ansi(to);
+    if (to_utf8(a) != to) l.unpack.error = "This folder's name has letters the game can't use. Choose another one";
+    else {
+      l.unpack.error.clear();
+      std::snprintf(l.imageTo, sizeof l.imageTo, "%s", free_name(full_path(a) + (a.back() == '\\' ? "" : "\\") + "ESPN NHL 2K5").c_str());
+    }
+  }
+  if (!l.unpack.running || !l.unpack.ended) return;
+  l.unpack.thread.join();
+  l.unpack.running = false;
+  std::fprintf(stderr, "[launcher] unpacking to %s: %s, %.1f s\n", l.unpack.to.c_str(), l.unpack.error.empty() ? "done" : l.unpack.error.c_str(),
+               now_s() - l.unpack.t0);
+  if (!l.unpack.error.empty()) return;
+  // it is the game now; saves made with other game files stay in use (they are looked for beside the game)
+  char saves[1200];
+  nhl_save_dir(l.s, saves, sizeof saves);
+  if (!l.s->save_dir[0] && !std::getenv("NHL_SAVES") && GetFileAttributesA((std::string(saves) + "\\UDATA").c_str()) != INVALID_FILE_ATTRIBUTES)
+    std::snprintf(l.s->save_dir, sizeof l.s->save_dir, "%s", saves);
+  l.s->game_dir[0] = 0;
+  if (_stricmp(game_dir_of(l.s).c_str(), l.unpack.to.c_str())) std::snprintf(l.s->game_dir, sizeof l.s->game_dir, "%s", l.unpack.to.c_str());
+  folder_init(l.gameDir, l.s->game_dir);
+  check_game(l.game, game_dir_of(l.s));
+  l.imageShown = false;
+  nhl_settings_save(l.s);
+}
+void image_section(Launcher& l) {
+  Unpacker& u = l.unpack;
+  if (u.running) {
+    const std::uint64_t done = u.done;
+    const double part = u.total ? double(done) / double(u.total) : 0, t = now_s() - u.t0;
+    char line[96];
+    if (part > 0.02 && part < 1) std::snprintf(line, sizeof line, "%d%%, %d s left", int(part * 100), int(t / part * (1 - part)) + 1);
+    else std::snprintf(line, sizeof line, "%d%%", int(part * 100));
+    ImGui::TextWrapped("Unpacking %s of %s into %s", gb(done).c_str(), gb(u.total).c_str(), to_utf8(u.to).c_str());
+    ImGui::PushStyleColor(ImGuiCol_PlotHistogram, kRed);
+    ImGui::ProgressBar(float(part), ImVec2(-1, 30 * g_s), line);
+    ImGui::PopStyleColor();
+    // (at the right: UNPACK was at the left, and a double click on it must not stop it again)
+    ImGui::SetCursorPosX(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(" STOP ").x - 2 * ImGui::GetStyle().FramePadding.x);
+    if (ImGui::Button(" STOP ")) u.stop = true;
+    return;
+  }
+  static const SDL_DialogFileFilter kinds[] = {{"Xbox disc image", "iso;xiso;img;bin"}, {"All files", "*"}};
+  if (ImGui::Button(" CHOOSE DISC IMAGE (.ISO) ")) SDL_ShowOpenFileDialog(on_pick, &l.imagePick, l.window, kinds, 2, nullptr, false);
+  if (!l.imageShown) {
+    note("Unpacked once, about 4.6 GB; the game then runs from the unpacked folder. You can also drop the file on this window.");
+    return;
+  }
+  ImGui::SameLine(0, 16 * g_s);
+  ImGui::AlignTextToFramePadding();
+  {
+    const std::wstring n = l.image.file.substr(l.image.file.find_last_of(L"\\/") + 1);
+    std::string t(n.size() * 4 + 1, 0);
+    t.resize(std::size_t(WideCharToMultiByte(CP_UTF8, 0, n.c_str(), int(n.size()), &t[0], int(t.size()), nullptr, nullptr)));
+    ImGui::TextUnformatted(t.c_str());
+  }
+  if (!l.image.error.empty()) {
+    ImGui::PushStyleColor(ImGuiCol_Text, kGold);
+    ImGui::TextWrapped("%s", l.image.error.c_str());
+    ImGui::PopStyleColor();
+    return;
+  }
+  ULARGE_INTEGER room{};
+  std::string up = l.imageTo;
+  up = up.substr(0, up.find_last_of('\\') + 1);
+  const bool known = GetDiskFreeSpaceExA(up.c_str(), &room, nullptr, nullptr) != 0;
+  const bool fits = !known || room.QuadPart > l.image.bytes + (64ull << 20);
+  ImGui::TextWrapped("%s, %s. It goes into %s", l.image.game.title.c_str(), gb(l.image.bytes).c_str(), to_utf8(l.imageTo).c_str());
+  if (!fits) ImGui::TextColored(kGold, "Not enough room there: %s free", gb(room.QuadPart).c_str());
+  if (!u.error.empty()) ImGui::TextColored(kGold, "%s", u.error.c_str());
+  ImGui::BeginDisabled(!fits);
+  if (ImGui::Button(" UNPACK ")) u.start(l.image, l.imageTo);
+  ImGui::EndDisabled();
+  ImGui::SameLine();
+  if (ImGui::Button(" ANOTHER FOLDER ")) SDL_ShowOpenFolderDialog(on_pick, &l.imageDir, l.window, to_utf8(up).c_str(), false);
+}
+
 // ---- Pages ---------------------------------------------------------------------------------------------
 void page_game(Launcher& l) {
   NhlSettings& s = *l.s;
   heading("GAME FILES");
-  note("The files of your ESPN NHL 2K5 (Xbox) disc, as a folder: default.xbe and vcdata. "
-       "Leave the box empty to have the folder found by itself.");
+  note("Your ESPN NHL 2K5 (Xbox) disc: its image, or a folder with its files (default.xbe and vcdata). "
+       "An empty box finds the folder by itself.");
   ImGui::Spacing();
+  ImGui::BeginDisabled(l.unpack.running);
   folder_row(l, "##dir", l.gameDir, l.game.dir);
+  ImGui::EndDisabled();
+  image_section(l);
   ImGui::Spacing();
   if (l.game.ok) {
     ImGui::TextColored(kOk, "Ready");
@@ -472,7 +600,7 @@ void page_game(Launcher& l) {
       ImGui::TextColored(kGrey, "Region"); ImGui::SameLine(110 * g_s); ImGui::TextUnformatted(l.game.region.c_str());
     }
   } else {
-    ImGui::TextColored(kGold, "%s", l.game.error.c_str());
+    ImGui::TextColored(kGold, "%s", l.game.error == "There is no default.xbe" ? "No game files yet" : l.game.error.c_str());
     ImGui::TextColored(kGreyDim, "Looked in %s", to_utf8(l.game.dir).c_str());
   }
   ImGui::Dummy(ImVec2(1, 10 * g_s));
@@ -700,7 +828,7 @@ void draw_launcher(Launcher& l, double t, double testKickoffAt) {
   ImGui::PopFont();
   ImGui::EndChild();
 
-  const bool can = l.game.ok;
+  const bool can = l.game.ok && !l.unpack.running;
   // the bottom bar: a summary, QUIT and FACE OFF
   {
     ImFont* f = pick(g_body, kBodySizes, 15 * g_s);
@@ -922,6 +1050,8 @@ extern "C" int nhl_launcher_run(NhlSettings* s) {
   ImGui_ImplSDL3_InitForD3D(l.window);
   ImGui_ImplDX11_Init(static_cast<ID3D11Device*>(gfx_d3d_device()), static_cast<ID3D11DeviceContext*>(gfx_d3d_context()));
 
+  if (const char* im = SDL_getenv("NHL_LAUNCHER_IMAGE")) image_picked(l, im);  // (SDL's: UTF-8)
+
   bool closed = false;
   while (!l.kickoff && !l.quit && !closed) {
     SDL_Event e;
@@ -929,7 +1059,9 @@ extern "C" int nhl_launcher_run(NhlSettings* s) {
       ImGui_ImplSDL3_ProcessEvent(&e);
       if (e.type == SDL_EVENT_QUIT || e.type == SDL_EVENT_WINDOW_CLOSE_REQUESTED) closed = true;
       if (e.type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED) gfx_window_resized();
+      if (e.type == SDL_EVENT_DROP_FILE && e.drop.data) l.page = PageGame, image_picked(l, e.drop.data);
     }
+    image_poll(l);
     folder_poll(l.gameDir);
     folder_poll(l.musicDir);
     if (l.page == PageMusic) count_songs(l, now_s() - l.t0);
@@ -954,6 +1086,7 @@ extern "C" int nhl_launcher_run(NhlSettings* s) {
     }
     gfx_ui_frame_end();
   }
+  if (l.unpack.running) l.unpack.cancel();
   ImGui_ImplDX11_Shutdown();
   ImGui_ImplSDL3_Shutdown();
   ImGui::DestroyContext();

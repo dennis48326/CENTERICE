@@ -72,6 +72,13 @@ Keyboard (added to pad 1):
 
 Saves are in `../saves`. A log, `nhl2k5.log`, is written beside the exe.
 
+### From a disc image
+
+The launcher takes the disc's image itself: on the GAME page, CHOOSE DISC IMAGE (or drop the file on the window), then UNPACK.
+It is unpacked once (4.6 GB) into `game` beside the exe, or ANOTHER FOLDER, and the game runs from there; the image
+isn't needed any more. An `.iso` of the game partition alone and one of the whole disc both work; `.zip`, `.7z`, `.cso` don't.
+Only the original North American release is accepted, as an image or as a folder: the program is made from that one's code.
+
 ## Xbox Live
 
 The game's own XBOX LIVE menu works with the server of the ESPN NFL 2K5 port (majesticjupiter.com, built in). In the launcher's
@@ -165,6 +172,7 @@ written.
 | `src/gfx_d3d11.c`, `gfx_*.inc` | the renderer |
 | `src/live.inc` | our server instead of Xbox Live, this game's part: which function is which, and what only this game does. The rest is the shared `live/` (its README says how) |
 | `src/sync_test.inc` | the sync test (below) |
+| `src/disc_image.inc` | the launcher's disc image reader and unpacker |
 | `src/online_page.inc` | the launcher's ONLINE page |
 | `src/input_sdl.c` | SDL pads and keyboard, scripted input for tests |
 | `src/music_import.c` | the music folder as Xbox soundtracks (`TDATA/fffe0000/music`: ST.DB and WMA files) |
@@ -185,7 +193,7 @@ nothing (the first faceoff never came because of one). Add its address to
 - `../analysis/xfn.py <va>`, `xref.py <va>`: disassemble a function, find uses of an address
 - `NHL_TRACE_DRAWS=<frame>`, `NHL_PICK=<frame>:<x>,<y>`: what was drawn
 - `NHL_FRAME_LOG=1`: frame times
-- `NHL_LAUNCHER_TEST=<s>[:<page 0-5>][:quit]`, `NHL_LAUNCHER_SHOT=<bmp>`, `NHL_LAUNCHER_MOUSE=...` (`launcher.h`): drive the launcher; `NHL_ESCAPE_AT=<frame>`: press Escape
+- `NHL_LAUNCHER_TEST=<s>[:<page 0-5>][:quit]`, `NHL_LAUNCHER_SHOT=<bmp>`, `NHL_LAUNCHER_MOUSE=...`, `NHL_LAUNCHER_IMAGE=<iso>` (`launcher.h`): drive the launcher; `NHL_ESCAPE_AT=<frame>`: press Escape
 - `NHL_LIVE=<address>` the server, `NHL_NET_NAME=<name>`, `NHL_LIVE_KEY=<file>` another player's key, `NHL_NET_BIND=127.0.0.1` stay on this PC,
   `NHL_LIVE_TRACE=1`; without a server: `NHL_LIVE=` empty. A local one: `fourthdown-server --bind 127.0.0.1 --data <folder>`
 
