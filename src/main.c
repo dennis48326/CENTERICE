@@ -311,6 +311,7 @@ static void apply_settings(const NhlSettings *s, int overwrite)
     set_option("NHL_MSAA", s->msaa > 1 ? buf : NULL, overwrite);
     snprintf(buf, sizeof buf, "%d", s->aniso);
     set_option("NHL_ANISO", s->aniso > 1 ? buf : NULL, overwrite);
+    set_option("NHL_TICKER", s->ticker ? "1" : NULL, overwrite);
     set_option("RECOMP_MUTE", s->audio ? NULL : "1", overwrite);
     set_option("NHL_NET_NAME", s->discord_name[0] ? s->discord_name : NULL, overwrite);
     set_option("NHL_LIVE", s->online_server, overwrite);    /* (live.inc: the server that is there instead of Xbox Live) */

@@ -608,8 +608,11 @@ void page_game(Launcher& l) {
   toggle("Sound on", &s.audio);
   ImGui::SameLine(0, 40 * g_s);
   toggle("Show this launcher when the game starts", &s.show_launcher);
+  ImGui::SameLine(0, 40 * g_s);
+  toggle("Live NHL scores ticker", &s.ticker);
   note("Escape in the game always comes back here. Anything you haven't saved in the game is lost; "
        "a save being written is finished first.");
+  note("Live scores ticker: the real NHL's games under the picture, as on a sports broadcast, from ESPN's scoreboard. Needs the internet.");
 }
 
 void page_display(Launcher& l) {
@@ -913,6 +916,7 @@ extern "C" void nhl_settings_load(NhlSettings* s) {
     else if (k == "aniso") s->aniso = clamp_choice(n, {1, 2, 4, 8, 16}, 1);
     else if (k == "resolution") s->scale = v == "auto" ? 0 : std::clamp(n, 1, 8);
     else if (k == "audio") s->audio = n != 0;
+    else if (k == "ticker") s->ticker = n != 0;
     else if (k == "launcher") s->show_launcher = n != 0;
     else if (k == "discord_name") std::snprintf(s->discord_name, sizeof s->discord_name, "%s", v.c_str());
     else if (k == "server_override" && !v.empty()) std::snprintf(s->online_server, sizeof s->online_server, "%s", v.c_str());
@@ -934,6 +938,7 @@ extern "C" void nhl_settings_save(const NhlSettings* s) {
     f << "msaa=" << s->msaa << "\n";
     f << "aniso=" << s->aniso << "\n";
     f << "audio=" << (s->audio ? 1 : 0) << "\n";
+    f << "ticker=" << (s->ticker ? 1 : 0) << "\n";
     f << "launcher=" << (s->show_launcher ? 1 : 0) << "\n";
     f << "discord_name=" << s->discord_name << "\n";
     if (std::strcmp(s->online_server, NHL_SERVER)) f << "server_override=" << s->online_server << "\n";

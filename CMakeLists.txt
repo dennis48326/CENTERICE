@@ -35,6 +35,7 @@ add_executable(${PROJECT_NAME} WIN32
     src/input_sdl.c      # SDL3 gamepads (replaces the toolkit's XInput backend)
     src/music_import.c   # the user's music folder as Xbox soundtracks
     src/launcher.cpp     # the start-up launcher (Dear ImGui), nhl2k5.ini
+    src/ticker.cpp       # the real NHL's scores under the picture
     ${IMGUI_SOURCES}
     ${LIVE_SOURCES}      # (this game's own part: src/live.inc, in d3d_hle.c)
     src/prof.c           # NHL_PROF sampling profiler (debug aid)
@@ -44,7 +45,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ${NHL_IMGUI_DIR} ${NHL_IMGUI_DIR}/backends ${LIVE_DIR})
 target_link_libraries(${PROJECT_NAME} PRIVATE xboxrecomp SDL3::SDL3
     d3d11 dxgi dxguid d3dcompiler dbghelp winmm ws2_32 xinput
-    mfplat mfreadwrite mfuuid mf ole32 ${LIVE_LIBRARIES})
+    mfplat mfreadwrite mfuuid mf ole32 winhttp windowscodecs ${LIVE_LIBRARIES})
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD COMMAND ${CMAKE_COMMAND} -E
     copy_if_different $<TARGET_FILE:SDL3::SDL3> $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 if(MSVC)

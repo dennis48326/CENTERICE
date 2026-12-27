@@ -779,8 +779,68 @@ index 398ae5e..d8d1599 100644
      if (DeleteFileW(win_path))    return STATUS_SUCCESS;
      if (RemoveDirectoryW(win_path)) return STATUS_SUCCESS;
      return STATUS_OBJECT_NAME_NOT_FOUND;
+diff --git a/src/kernel/kernel_rtl.c b/src/kernel/kernel_rtl.c
+index 79a2715..bbd3906 100644
+--- a/src/kernel/kernel_rtl.c
++++ b/src/kernel/kernel_rtl.c
+@@ -589,8 +589,18 @@ static void xbox_cs_clear_owner(CRITICAL_SECTION* cs)
+     }
+ }
+ 
++/* Guest critical sections this thread holds or is waiting to take.
++ * xbox_SuspendCheckpoint (kernel_thread.c) doesn't park a thread that has
++ * any: see there. */
++static __declspec(thread) int t_cs_held;
++int xbox_CriticalSectionsHeld(void)
++{
++    return t_cs_held;
++}
++
+ VOID __stdcall xbox_RtlEnterCriticalSection(PRTL_CRITICAL_SECTION CriticalSection)
+ {
++    t_cs_held++;
+     if (g_cs_single_mode == 2) {           /* guest-struct mode */
+         uint8_t* g = (uint8_t*)CriticalSection;
+         uint32_t gva = (uint32_t)((uintptr_t)g - (uintptr_t)g_xbox_mem_offset);
+@@ -733,11 +743,13 @@ BOOLEAN __stdcall xbox_RtlTryEnterCriticalSection(PRTL_CRITICAL_SECTION Critical
+             if (InterlockedCompareExchange(lock, 0, -1) == -1) {
+                 *owner = me;
+                 *rec = 1;
++                t_cs_held++;
+                 return TRUE;
+             }
+             if (*owner == me) {
+                 InterlockedIncrement(lock);
+                 (*rec)++;
++                t_cs_held++;
+                 return TRUE;
+             }
+             return FALSE;
+@@ -750,6 +762,7 @@ BOOLEAN __stdcall xbox_RtlTryEnterCriticalSection(PRTL_CRITICAL_SECTION Critical
+             *(volatile LONG*)lock = 0;
+             *(volatile uint32_t*)(g + 0x00) = CS_GUEST_MARKER;
+             *rec = 1;
++            t_cs_held++;
+             return TRUE;
+         }
+     }
+@@ -758,11 +771,14 @@ BOOLEAN __stdcall xbox_RtlTryEnterCriticalSection(PRTL_CRITICAL_SECTION Critical
+         return FALSE;
+     InterlockedIncrement(&g_cs_enters);
+     xbox_cs_note_owner(cs);
++    t_cs_held++;
+     return TRUE;
+ }
+ 
+ VOID __stdcall xbox_RtlLeaveCriticalSection(PRTL_CRITICAL_SECTION CriticalSection)
+ {
++    if (t_cs_held > 0)
++        t_cs_held--;
+     if (g_cs_single_mode == 2 && cs_guest_is_cs((const uint8_t*)CriticalSection)) {
+         uint8_t* g = (uint8_t*)CriticalSection;
+         uint32_t gva = (uint32_t)((uintptr_t)g - (uintptr_t)g_xbox_mem_offset);
 diff --git a/src/kernel/kernel_thread.c b/src/kernel/kernel_thread.c
-index e92e47c..534242f 100644
+index e92e47c..99d54ae 100644
 --- a/src/kernel/kernel_thread.c
 +++ b/src/kernel/kernel_thread.c
 @@ -161,6 +161,38 @@ NTSTATUS __stdcall xbox_PsTerminateSystemThread(NTSTATUS ExitStatus)
@@ -834,7 +894,7 @@ index e92e47c..534242f 100644
      if (Alertable) {
          DWORD result = SleepEx(ms, TRUE);
          if (result == WAIT_IO_COMPLETION)
-@@ -356,31 +393,188 @@ NTSTATUS __stdcall xbox_NtDuplicateObject(
+@@ -356,31 +393,203 @@ NTSTATUS __stdcall xbox_NtDuplicateObject(
      return STATUS_SUCCESS;
  }
  
@@ -952,8 +1012,17 @@ index e92e47c..534242f 100644
 +        fprintf(stderr, "[SUSPEND] tid %lu runs\n", (unsigned long)e->tid);
 +}
 +
++int xbox_CriticalSectionsHeld(void);          /* kernel_rtl.c */
++
 +/* A safe point: park here if another thread has suspended this one. The guest
-+ * CPU must not be held (the kernel-call dispatch lets it go first). */
++ * CPU must not be held (the kernel-call dispatch lets it go first).
++ *
++ * Not while it holds a critical section: it parks at its first safe point
++ * after leaving it. A title that creates a thread and suspends it at once
++ * catches it, on the console, before it has run; here it runs already and is
++ * inside the XDK's start-up (XapiCallThreadNotifyRoutines), whose lock the
++ * next new thread needs. ESPN NHL 2K5 then stopped at start-up now and then,
++ * waiting for that second thread. */
 +void xbox_SuspendCheckpoint(void)
 +{
 +    struct coop_thread *e = t_coop_self;
@@ -972,6 +1041,12 @@ index e92e47c..534242f 100644
 +    }
 +    if (InterlockedCompareExchange(&e->count, 0, 0) <= 0)
 +        return;
++    if (xbox_CriticalSectionsHeld() > 0) {
++        if (coop_trace())
++            fprintf(stderr, "[SUSPEND] tid %lu holds a lock: parks later\n",
++                    (unsigned long)e->tid);
++        return;
++    }
 +    AcquireSRWLockExclusive(&s_coop_lock);
 +    coop_park(e);
 +    ReleaseSRWLockExclusive(&s_coop_lock);
@@ -1036,7 +1111,7 @@ index e92e47c..534242f 100644
      return STATUS_SUCCESS;
  }
  
-@@ -388,22 +582,42 @@ NTSTATUS __stdcall xbox_NtResumeThread(
+@@ -388,22 +597,42 @@ NTSTATUS __stdcall xbox_NtResumeThread(
      HANDLE ThreadHandle,
      PULONG PreviousSuspendCount)
  {
