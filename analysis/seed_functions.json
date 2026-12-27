@@ -1,0 +1,132 @@
+[
+ {
+  "start": "0x00428FA0",
+  "note": "XPP device-type table (controller driver: MU_Init)",
+  "observed": true
+ },
+ {
+  "start": "0x00239EBC",
+  "note": "CRT x87 case routine",
+  "observed": true
+ },
+ {
+  "start": "0x00239865",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x0023989E",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x002398C0",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x002398CD",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x002398ED",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x00239BD9",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x00239D09",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x00239ED2",
+  "note": "CRT x87 sinh/cosh/tanh/exp case routine (NFL 2K5 twin - 0x13C0BC)",
+  "observed": true
+ },
+ {
+  "start": "0x001E5200",
+  "note": "function pointer in the data table at 0x465080..0x4650DC",
+  "observed": true
+ },
+ {
+  "start": "0x001E5330",
+  "note": "function pointer in the data table at 0x465080..0x4650DC",
+  "observed": true
+ },
+ {
+  "start": "0x001E5460",
+  "note": "function pointer in the data table at 0x465080..0x4650DC",
+  "observed": true
+ },
+ {
+  "start": "0x001E5590",
+  "note": "function pointer in the data table at 0x465080..0x4650DC",
+  "observed": true
+ },
+ {
+  "start": "0x001E56C0",
+  "note": "function pointer in the data table at 0x465080..0x4650DC",
+  "observed": true
+ },
+ {
+  "start": "0x00037080",
+  "note": "callback: passed in ecx to 0x1CD00",
+  "observed": true
+ },
+ {
+  "start": "0x002DD3C0",
+  "note": "callback pushed at 0x2DD5E3",
+  "observed": true
+ },
+ {
+  "start": "0x00332320",
+  "note": "callback pushed at 0x332F48",
+  "observed": true
+ },
+ {
+  "start": "0x00332B20",
+  "note": "callback pushed at 0x3334A2",
+  "observed": true
+ },
+ {
+  "start": "0x0033FCC0",
+  "note": "callback stored at 0x33FEB8",
+  "observed": true
+ },
+ {
+  "start": "0x00205200",
+  "note": "vtable entry at 0x4696D4",
+  "observed": true
+ },
+ {
+  "start": "0x00221910",
+  "note": "callback pushed at 0x221A72",
+  "observed": true
+ },
+ {
+  "start": "0x000F0A10",
+  "note": "match's per-frame task: 0xE7F1A passes it in ecx to the scheduler 0xFA770; swallowed by 0xF09A0 (without it no faceoff ever happened)",
+  "observed": true
+ },
+ {
+  "start": "0x000570B0",
+  "note": "constructor pushed to the array helper 0x42943A (0x13A790, 0x1FC872, 0x213EE8 ...); follows the jump table of 0x56CE0 (seed_sweep.py)",
+  "observed": true
+ },
+ {
+  "start": "0x002F5930",
+  "note": "callback used at 0x2F64B6; follows the jump table of 0x2F5550 (seed_sweep.py)",
+  "observed": true
+ },
+ {
+  "start": "0x002F7E20",
+  "note": "destructor in the vtable at 0x4A1E18; follows a jump table (seed_sweep.py)",
+  "observed": true
+ }
+]
