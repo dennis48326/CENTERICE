@@ -164,6 +164,7 @@ written.
 | `src/d3d_hle.c` | the game's D3D entry points, and `sub_000344E0`, the idle thread, which spun on a lock |
 | `src/gfx_d3d11.c`, `gfx_*.inc` | the renderer |
 | `src/live.inc` | our server instead of Xbox Live, this game's part: which function is which, and what only this game does. The rest is the shared `live/` (its README says how) |
+| `src/sync_test.inc` | the sync test (below) |
 | `src/online_page.inc` | the launcher's ONLINE page |
 | `src/input_sdl.c` | SDL pads and keyboard, scripted input for tests |
 | `src/music_import.c` | the music folder as Xbox soundtracks (`TDATA/fffe0000/music`: ST.DB and WMA files) |
@@ -187,6 +188,32 @@ nothing (the first faceoff never came because of one). Add its address to
 - `NHL_LAUNCHER_TEST=<s>[:<page 0-5>][:quit]`, `NHL_LAUNCHER_SHOT=<bmp>`, `NHL_LAUNCHER_MOUSE=...` (`launcher.h`): drive the launcher; `NHL_ESCAPE_AT=<frame>`: press Escape
 - `NHL_LIVE=<address>` the server, `NHL_NET_NAME=<name>`, `NHL_LIVE_KEY=<file>` another player's key, `NHL_NET_BIND=127.0.0.1` stay on this PC,
   `NHL_LIVE_TRACE=1`; without a server: `NHL_LIVE=` empty. A local one: `fourthdown-server --bind 127.0.0.1 --data <folder>`
+
+## Sync test
+
+In an online match both PCs run the whole match and exchange only the pads, so the same pads must give the same match on both.
+`src/sync_test.inc` checks that: it records every tick's pads and what the match looks like, and plays them back into other copies.
+
+    ../analysis/sync.sh rec <name> 27000 NHL_SYNC_WAIT=600     # random buttons, 60 ticks a second (SEED=<n>: other buttons)
+    ../analysis/sync.sh play <name> <copies> <tag> [ENV=v..]
+    ../analysis/sync5.sh <name> <tag> <seconds>                # five different settings at once, every CPU core kept busy
+    ../analysis/syncmiss.py <recording> <log>                  # waits a copy was too slow for
+
+Result (27 December 2026): **the match stays the same**, if the game runs the way it does online.
+
+- 27000 ticks (7.5 minutes), three copies at 1x, 2x and 3x: random numbers, clock, puck and all skaters the same on every tick.
+- 12000 ticks, four copies with other settings and all cores busy: the same (one of them counts up to tick 5971 only).
+
+What a match needs for that. The game does all of it itself online; the test switches it on:
+
+- the match clock goes on by 1/60 s a tick, not by the PC's timer (`0x81942C`), and 60 frames a second are never let go of;
+- `0x21FFB0` answers "online": cutscenes, which last as long as their file takes to load, are left out;
+- the slower side is waited for (`0x2B4E00`, `0x2B4E30`), the commentary included: scripts ask how long the announcer
+  still talks, and draw random numbers by the answer. A recording can't wait, so a copy that is slower than `NHL_SYNC_WAIT`
+  allows may drift. The test says so ("too slow for the recording") and counts nothing after that.
+
+The second random generator (`0x55B9F0`) may differ: copies with another seed for it still played the same match.
+Not tried: two different PCs (another CPU), a whole match to the end, two players' pads, the network.
 
 ## Licence
 

@@ -1058,6 +1058,26 @@ void sub_000344E0(void)
     RET(0);
 }
 
+/* The sync test (sync_test.inc): what it asks before the game's own, which stays as <name>_gen. */
+extern void sub_002B60B0_gen(void);
+void sub_002B60B0(void);
+extern void sub_002B4E00_gen(void);
+void sub_002B4E00(void);
+extern void sub_002B4E30_gen(void);
+void sub_002B4E30(void);
+extern void sub_002B4E50_gen(void);
+void sub_002B4E50(void);
+extern void sub_00032180_gen(void);
+void sub_00032180(void);
+extern void sub_00032210_gen(void);
+void sub_00032210(void);
+extern void sub_0012F4C0_gen(void);
+void sub_0012F4C0(void);
+extern void sub_0021FFB0_gen(void);
+void sub_0021FFB0(void);
+extern void sub_000430C0(void);
+#include "sync_test.inc"
+
 /* Xbox Live's place (live.inc): the generated bodies stay, as <name>_gen. The recompiler (--exclude-manual) reads the list here. */
 extern void sub_00011F04_gen(void);
 void sub_00011F04(void);
