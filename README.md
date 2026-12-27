@@ -170,12 +170,14 @@ After the set-up above, from Git Bash (`../analysis` is the working copy of `ana
     ../analysis/regen.sh    # xbe -> src/recomp/gen; after changing seeds or adding a sub_X to d3d_hle.c
     ../analysis/build.sh    # 13 min in full, seconds when only src/*.c changed
 
-The toolkit is FOURTHDOWN's `../xboxrecomp` with four more changes, all in `toolkit/xboxrecomp.patch` (the third is
+The toolkit is FOURTHDOWN's `../xboxrecomp` with five more changes, all in `toolkit/xboxrecomp.patch` (the third is
 the vertex work under Frame rate). First: the console's depth-clamp mode
 (NV097 0x1D78) is honoured. Without it the text of every message box is
 clipped away. Second: `xbox_SaveBusy()` says whether a save is being
 written. Fourth: a thread the game suspends is parked only once it has left its critical sections; without
-that, one start in roughly 10 to 30 stopped on a black screen (`RECOMP_TRACE_SUSPEND=1` logs it).
+that, one start in roughly 10 to 30 stopped on a black screen (`RECOMP_TRACE_SUSPEND=1` logs it). Fifth (FOURTHDOWN has it too): the near plane is the
+console's own (NV097 0x0394), not shader constant 59, where the game may keep something else; NFL 2K5 lost its
+team names to that.
 
 ## Source
 
