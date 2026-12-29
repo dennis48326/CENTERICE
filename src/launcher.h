@@ -26,7 +26,6 @@ typedef struct {
     int  msaa;               /* msaa=       1 (off), 2, 4, 8 */
     int  aniso;              /* aniso=      1 (the game's own), 2, 4, 8, 16 */
     int  scale;              /* resolution= auto (0) or 1..8 x the game's 640x480 / 720x480 */
-    int  ticker;             /* ticker=     1 = the real NHL's scores under the picture (ticker.cpp) */
     int  audio;              /* audio=      0 = muted */
     int  show_launcher;      /* launcher=   0 = straight into the game */
     char discord_name[16];   /* discord_name= the player's name on the server, from Discord; the launcher keeps it */

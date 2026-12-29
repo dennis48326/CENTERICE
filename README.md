@@ -116,25 +116,11 @@ The launcher keeps them in `nhl2k5.ini` beside the exe:
     aspect=4:3|16:9|stretch     resolution=auto   (or 1 to 8 times 640x480)
     msaa=1|2|4|8                aniso=1|2|4|8|16
     audio=0                     launcher=0   (straight into the game)
-    ticker=1                    (the live scores, below)
     discord_name=<name>         server_override=<address[:port]>   (another server)
 
 Empty folders are found by themselves: the game in `game` beside the exe or `game_files` in a folder
 above it, `saves` and `music` beside the game files. `--launcher` always opens the launcher,
 `--no-launcher` never. Runs with redirected output or scripted input skip it.
-
-## Live scores ticker
-
-GAME page, Live NHL scores ticker (`ticker=1`, off by default; `NHL_TICKER=1`): the real NHL's games under the picture, laid out like the
-BottomLine of ESPN's broadcasts from 2014 to 2018, as in the NFL 2K5 port. The picture gets a little smaller; nothing of it is covered.
-
-- What it shows: games on now (last play, shots on goal, best scorers), then today's results (headline, three stars), then the
-  ones to come (time in the PC's own time zone, starting goalies, season leaders), then the last results from before today. On a day
-  without games: the next day's. In the playoffs also the round and how the series stands. A score that changes is shown at once.
-- Scores: `site.api.espn.com/.../nhl/scoreboard`, the data behind espn.com/nhl/scoreboard, every 30 s while a game is on, else every
-  15 minutes at most and at the next face-off. It is not an official interface: it can change or stop, and then the ticker says so.
-- Logos: ESPN's picture server, at each start. They belong to the teams and ESPN: they are not in this repository and not kept on disk.
-- Test: `NHL_TICKER_FILE=<json>[|<json of the day before>]` in place of the address, read every 2 seconds.
 
 ## The franchise lineup bug
 
@@ -204,7 +190,6 @@ team names to that.
 | `src/live.inc` | our server instead of Xbox Live, this game's part: which function is which, and what only this game does. The rest is the shared `live/` (its README says how) |
 | `src/sync_test.inc` | the sync test (below) |
 | `src/disc_image.inc` | the launcher's disc image reader and unpacker |
-| `src/ticker.cpp` | the live scores ticker (above) |
 | `src/online_page.inc` | the launcher's ONLINE page |
 | `src/input_sdl.c` | SDL pads and keyboard, scripted input for tests |
 | `src/music_import.c` | the music folder as Xbox soundtracks (`TDATA/fffe0000/music`: ST.DB and WMA files) |
