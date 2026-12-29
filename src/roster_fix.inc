@@ -13,7 +13,7 @@
  *
  * Here the man who plays hurt sits when the auto-fill has a full lineup without him, by the rule of
  * 0x808D0; and a lineup that isn't one is repaired before a match packs it, which is what helps a
- * franchise saved in that state. NHL_ROSTER_FIX=0: as the original. NHL_ROSTER_LOG=1: what it does. */
+ * franchise saved in that state. A full roster is the third way (further down). NHL_ROSTER_FIX=0: as the original. NHL_ROSTER_LOG=1: what it does. */
 
 #define TEAM_SLOTS 65u
 #define TEAM_SLOT(team, i) ((team) + 0x54u + (i) * 0x18u)
@@ -129,4 +129,81 @@ void sub_0037CA60(void)
         g_ecx = team;
     }
     sub_0037CA60_gen();
+}
+
+/* The other way the repair never ends: a full roster. The game signs players until a team has 18 healthy
+ * skaters, 2 goalies and its men at every position (0x805F0, 0x80740), and makes up new ones until its farm
+ * team has 2 healthy goalies (0x8F980); a roster has 65 places, and with all of them taken the new man goes
+ * nowhere and the count stays. Here one goes first: hurt before healthy, then the lowest rated, from a
+ * position with men to spare. */
+static int roster_pos(uint32_t s) { return (MEM32(MEM32(0x89D4C8u) + MEM16(s) * 0x8Cu + 0x18u) >> 28) & 7; }
+
+static uint32_t spare_man(uint32_t team, const int *keep)
+{
+    int n[8] = {0}, used = 0, best = 1 << 30;
+    uint32_t man = 0;
+    for (uint32_t i = 0; i < TEAM_SLOTS; i++)
+        if (slot_used(TEAM_SLOT(team, i))) {
+            used++;
+            n[roster_pos(TEAM_SLOT(team, i))]++;
+        }
+    if (used < (int)TEAM_SLOTS)
+        return 0;
+    for (uint32_t i = 0; i < TEAM_SLOTS; i++) {
+        uint32_t s = TEAM_SLOT(team, i);
+        int pos = roster_pos(s), v;
+        if (pos > 4 || n[pos] <= keep[pos])
+            continue;
+        v = (int)(roster_call(sub_00382540, MEM32(0x89D4C8u) + MEM16(s) * 0x8Cu, 0, 0) & 0xFF) + (slot_hurt(s) ? 0 : 1000);
+        if (v < best) {
+            best = v;
+            man = s;
+        }
+    }
+    return man;
+}
+
+/* 0x80530(ecx franchise team, position): signs one. */
+void sub_00080530(void)
+{
+    uint32_t ft = g_ecx;
+    fuzz_count(0);
+    if (roster_fix_on()) {
+        static const int keep[5] = {4, 6, 6, 8, 3};                     /* 0x4F1B5C */
+        uint32_t team = MEM32(0x89D4D4u) + MEM8(ft + 0x18A4u) * 0x884u, s = spare_man(team, keep);
+        if (s) {
+            uint32_t p = MEM16(s);
+            if (roster_log())
+                fprintf(stderr, "[ROSTER] %.16s: roster full, player %u released\n", (const char *)XBOX_PTR(team + 0x12u), p);
+            PUSH32(g_esp, 1u);
+            roster_call(sub_0007ED60, ft, 1, p);                        /* the game's own release: contract, farm, free agents */
+        }
+        g_ecx = ft;
+    }
+    sub_00080530_gen();
+}
+
+/* 0x8F820(ecx the farm team in the franchise team, position, status): makes up a new player for it. */
+void sub_0008F820(void)
+{
+    uint32_t farm = g_ecx;
+    fuzz_count(1);
+    if (roster_fix_on()) {
+        static const int keep[5] = {4, 4, 4, 6, 2};
+        uint32_t list = MEM32(farm), s = spare_man(list, keep);
+        if (s) {
+            uint32_t p = MEM16(s), team = MEM32(0x89D4D4u) + MEM8(farm + 5u) * 0x884u;
+            int both = (int32_t)roster_call(sub_0037C990, team, 1, p) >= 0;
+            if (roster_log())
+                fprintf(stderr, "[ROSTER] %.16s: farm full, player %u leaves it\n", (const char *)XBOX_PTR(team + 0x12u), p);
+            PUSH32(g_esp, 0u);
+            roster_call(sub_0008FB70, farm, 1, p);                      /* off the farm */
+            if (!both) {                                                /* nowhere else: gone, as in 0x7EE20 */
+                roster_call(sub_0037B7A0, p, 0, 0);
+                roster_call(sub_00055250, 0x68C5E0u + 0x13478u, 1, p);
+            }
+        }
+        g_ecx = farm;
+    }
+    sub_0008F820_gen();
 }

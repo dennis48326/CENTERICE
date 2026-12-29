@@ -238,6 +238,7 @@ static int s_gpu_sync = -1, s_gpu_frames = -1;
  * limit, a full queue, BeginPush's drain) and its vblanks-a-frame value.
  * [GPUF] at the present: time in pushes, clears, the present itself (vsync
  * included) and idle, since the last present. Times in ms. */
+static void roster_fuzz_frame(void);        /* roster_fuzz.inc */
 static int s_frame_log = -1;
 static double s_now_ms(void)
 {
@@ -870,6 +871,7 @@ void sub_003A0AA0(void)
         if (swaps > (uint32_t)s_gpu_frames)
             gpu_wait(presents[(swaps - (uint32_t)s_gpu_frames) % 9]);
     }
+    roster_fuzz_frame();
     if (frame_log()) {
         static double last;
         double now = s_now_ms();
@@ -1326,4 +1328,13 @@ void sub_0037FED0(void);
 extern void sub_0037CA60_gen(void);
 void sub_0037CA60(void);
 extern void sub_0037D230(void), sub_0037F590(void), sub_0037D6C0(void), sub_00380060(void);
+extern void sub_00080530_gen(void);
+void sub_00080530(void);
+extern void sub_0008F820_gen(void);
+void sub_0008F820(void);
+extern void sub_00382540(void), sub_0007ED60(void), sub_0008FB70(void), sub_0037C990(void), sub_0037B7A0(void), sub_00055250(void);
+static void fuzz_count(int farm);            /* roster_fuzz.inc */
 #include "roster_fix.inc"
+extern void sub_0037B220(void), sub_0037B250(void), sub_0037B270(void), sub_0037F8C0(void), sub_0037F830(void), sub_0037D070(void),
+    sub_00088160(void), sub_000883D0(void), sub_000808D0(void), sub_00081AD0(void), sub_00081B10(void), sub_00082340(void), sub_000B2AE0(void), sub_002CD6B0(void), sub_000B2D50(void), sub_000B2F20(void), sub_0037F560(void), sub_00080C90(void);
+#include "roster_fuzz.inc"

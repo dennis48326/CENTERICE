@@ -136,6 +136,14 @@ that already have it are repaired as their teams come up to play.
   freeze (calendar) and crash (playoffs) without the fix. In a game you play yourself, a broken opponent did not crash here even without it.
 - `NHL_ROSTER_FIX=0`: as the original. `NHL_ROSTER_LOG=1`: prints who sits.
 
+A full roster was a second way for the calendar to freeze: a team with 65 men and too few healthy ones "signs" players for ever, as they
+fit nowhere, and so does a farm team of 65 without two healthy goalies. Now one man leaves first: hurt before healthy, the lowest
+rated, from a position with men to spare. A CPU trade can set off either, as it refills both teams' lineups.
+
+Test: `NHL_ROSTER_FUZZ=<cases>[,<seed>[,<only this case>]]` damages teams at random in a loaded franchise (injuries, trades, releases,
+full or empty rosters, no money, no free agents), has the game repair each, and reports every one that doesn't end in a legal lineup.
+It starts when a file `rfuzz.go` appears in the working folder; about 25,000 cases a run (`src/roster_fuzz.inc`).
+
 ## Frame rate
 
 60 fps, at 3x too (Ryzen 9 3900X, RTX 2080 SUPER): four minutes of a match averaged 60.0, with 4 of
