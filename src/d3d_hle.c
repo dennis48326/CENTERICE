@@ -1319,3 +1319,11 @@ extern void sub_00233B80(void);
 extern void nhl_to_launcher(int online);        /* main.c */
 #include <stdarg.h>
 #include "live.inc"
+
+/* The franchise lineup bug (roster_fix.inc): the generated bodies stay, as <name>_gen. */
+extern void sub_0037FED0_gen(void);
+void sub_0037FED0(void);
+extern void sub_0037CA60_gen(void);
+void sub_0037CA60(void);
+extern void sub_0037D230(void), sub_0037F590(void), sub_0037D6C0(void), sub_00380060(void);
+#include "roster_fix.inc"

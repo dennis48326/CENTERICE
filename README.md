@@ -136,6 +136,20 @@ BottomLine of ESPN's broadcasts from 2014 to 2018, as in the NFL 2K5 port. The p
 - Logos: ESPN's picture server, at each start. They belong to the teams and ESPN: they are not in this repository and not kept on disk.
 - Test: `NHL_TICKER_FILE=<json>[|<json of the day before>]` in place of the address, read every 2 seconds.
 
+## The franchise lineup bug
+
+An original bug: a franchise or season with injuries on could freeze on the calendar or crash. Fixed in `src/roster_fix.inc`; saves
+that already have it are repaired as their teams come up to play.
+
+- Cause: a CPU team's injured player whose contract says he plays hurt stays dressed. When the game later refills that team it dresses 18
+  healthy skaters and leaves him in: 19 skaters.
+- Freeze: before a simulated game, `0x2E9140` repairs the away team "until its roster is complete" (`0x2E9591`), and every repair ends with 19.
+- Crash: the match tables have 20 places a team (`0x37CA60` packs the dressed into them); a line player can be left outside.
+- Fix: he sits (scratched, or injured reserve by the game's own rule at `0x808D0`) once there is a full lineup without him.
+- Tested: three seasons simulated with the most injuries, with two playoffs and off-seasons between; saves with all 29 CPU teams broken, which
+  freeze (calendar) and crash (playoffs) without the fix. In a game you play yourself, a broken opponent did not crash here even without it.
+- `NHL_ROSTER_FIX=0`: as the original. `NHL_ROSTER_LOG=1`: prints who sits.
+
 ## Frame rate
 
 60 fps, at 3x too (Ryzen 9 3900X, RTX 2080 SUPER): four minutes of a match averaged 60.0, with 4 of
