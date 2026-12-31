@@ -273,11 +273,13 @@ static LONG CALLBACK veh_handler(PEXCEPTION_POINTERS ep)
 /* ── Settings ─────────────────────────────────────────────── */
 
 static int s_unattended;        /* output redirected or a scripted run: no dialogs */
+static int s_recomplauncher;    /* RecompLauncher started it: its page shows what went wrong (exit codes, recomplauncher.json) */
+static int s_escape_closes;     /* Escape goes back to RecompLauncher, not to our own launcher */
 
 void nhl_fail(const char *msg)
 {
     fprintf(stderr, "[FATAL] %s\n", msg);
-    if (!s_unattended)
+    if (!s_unattended && !s_recomplauncher)
         MessageBoxA(NULL, msg, "ESPN NHL 2K5", MB_ICONERROR);
 }
 
@@ -331,7 +333,7 @@ static int start_settings(void)
     nhl_settings_load(&s);
     nhl_game_dir(&s, s_game_dir, (int)sizeof s_game_dir);
     open = force || (!s_unattended && !strstr(cmd, "--no-launcher") && !getenv("NHL_PAD_TEST")
-                     && !getenv("NHL_PAD_FILE") && (s.show_launcher || !has_xbe(s_game_dir)));
+                     && !getenv("NHL_PAD_FILE") && (s.show_launcher || (!s_recomplauncher && !has_xbe(s_game_dir))));
     apply_settings(&s, open);
     if (open) {
         gfx_open();                         /* the window opens as last chosen */
@@ -341,6 +343,7 @@ static int start_settings(void)
         gfx_apply_window(s.window_w, s.window_h, s.fullscreen);
         nhl_game_dir(&s, s_game_dir, (int)sizeof s_game_dir);
     }
+    s_escape_closes = s_recomplauncher && !s.show_launcher;
     nhl_buttons_set(s.buttons[0], s.buttons[1]);
     /* Never the toolkit's default folder for saves: every game built with it shares that one. */
     nhl_save_dir(&s, s_save_dir, (int)sizeof s_save_dir);
@@ -374,7 +377,7 @@ static bool SDLCALL leave_filter(void *unused, SDL_Event *e)
     }
     if ((e->type == SDL_EVENT_KEY_DOWN || e->type == SDL_EVENT_KEY_UP) && e->key.key == SDLK_ESCAPE) {
         if (e->type == SDL_EVENT_KEY_DOWN && !e->key.repeat)
-            InterlockedCompareExchange(&s_leave, LEAVE_LAUNCHER, LEAVE_NO);
+            InterlockedCompareExchange(&s_leave, s_escape_closes ? LEAVE_CLOSE : LEAVE_LAUNCHER, LEAVE_NO);
         return false;
     }
     return true;
@@ -391,11 +394,12 @@ static void leave_game(int to_launcher)
     nhl_input_quiet();
     fprintf(stderr, "[LEAVE] %s\n", to_launcher ? "back to the launcher" : "window closed");
     if (to_launcher) {
-        WCHAR exe[MAX_PATH], cmd[MAX_PATH + 32];
+        WCHAR exe[MAX_PATH], again[2500], cmd[MAX_PATH + 2560];
         STARTUPINFOW si = {0};
         PROCESS_INFORMATION pi;
         GetModuleFileNameW(NULL, exe, MAX_PATH);
-        swprintf_s(cmd, MAX_PATH + 32, L"\"%s\" --launcher%s", exe, s_leave_online ? L" --online" : L"");
+        nhl_options_again(again, 2500);
+        swprintf_s(cmd, MAX_PATH + 2560, L"\"%s\" --launcher%s%s", exe, s_leave_online ? L" --online" : L"", again);
         si.cb = sizeof si;
         if (CreateProcessW(exe, cmd, NULL, NULL, FALSE, 0, NULL, NULL, &si, &pi)) {
             AllowSetForegroundWindow(pi.dwProcessId);
@@ -432,16 +436,19 @@ static void leave_when_asked(void)
     leave_game(s_leave == LEAVE_LAUNCHER);
 }
 
-/* No console window: what the port and the toolkit print goes to nhl2k5.log beside the exe, unless it is redirected. A console takes ~3 ms a line, and the start prints some 4500. */
+/* No console window: what the port and the toolkit print goes to nhl2k5.log beside the exe (with a data folder, its logs\), unless it is redirected. A console takes ~3 ms a line, and the start prints some 4500. */
 static void open_log(void)
 {
     const DWORD kind = GetFileType(GetStdHandle(STD_ERROR_HANDLE));
-    s_unattended = kind == FILE_TYPE_DISK || kind == FILE_TYPE_PIPE;
+    const char *const rl = getenv("RECOMPLAUNCHER"), *const data = nhl_data_dir();
+    s_recomplauncher = rl && !strcmp(rl, "1");      /* (it redirects the output too, and a player is there) */
+    s_unattended = !s_recomplauncher && (kind == FILE_TYPE_DISK || kind == FILE_TYPE_PIPE);
     if (!s_unattended) {
         char path[MAX_PATH + 32], *slash;
         GetModuleFileNameA(NULL, path, MAX_PATH);
         slash = strrchr(path, '\\');
         strcpy(slash ? slash + 1 : path, "nhl2k5.log");
+        if (*data && strlen(data) < MAX_PATH) sprintf(path, "%s\\logs\\nhl2k5.log", data);
         /* (back from the game with --launcher: that run's log stays, this one is added) */
         if (freopen(path, strstr(GetCommandLineA(), "--launcher") ? "a" : "w", stderr) && freopen(path, "a", stderr))
             freopen(path, "a", stdout);
@@ -449,6 +456,21 @@ static void open_log(void)
     /* Unbuffered output for immediate visibility during debugging */
     setvbuf(stdout, NULL, _IONBF, 0);
     setvbuf(stderr, NULL, _IONBF, 0);
+}
+
+/* A data folder (launcher.h) takes the log, the toolkit's own log (written where the program stands) and the online key too. */
+static void use_data_dir(void)
+{
+    char p[1300];
+    const char *data = nhl_data_dir();
+    if (!*data) return;
+    snprintf(p, sizeof p, "%s\\online", data);
+    CreateDirectoryA(p, NULL);
+    strcat_s(p, sizeof p, "\\nhl2k5_online.key");
+    set_option("NHL_LIVE_KEY", p, 0);
+    snprintf(p, sizeof p, "%s\\logs", data);
+    CreateDirectoryA(p, NULL);
+    SetCurrentDirectoryA(p);
 }
 
 static int run_game(void);
@@ -471,6 +493,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     (void)lpCmdLine;
     (void)nCmdShow;
 
+    if (nhl_wants_prepare()) {
+        setvbuf(stdout, NULL, _IONBF, 0);
+        SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+        return nhl_prepare();
+    }
+    use_data_dir();
     open_log();
     printf("=== ESPN NHL 2K5 - Static Recompilation ===\n");
 
@@ -575,7 +603,7 @@ static int run_game(void)
                      "Start nhl2k5.exe --launcher and choose the disc image or the folder with the "
                      "game's files (default.xbe and vcdata).", xbe_path);
             nhl_fail(msg);
-            return 1;
+            return 20;      /* (recomplauncher.json says what 20 and 21 are) */
         }
     }
     printf("XBE loaded: %zu bytes\n", xbe_size);
@@ -585,7 +613,7 @@ static int run_game(void)
     if (!xbox_MemoryLayoutInit(xbe_data, xbe_size)) {
         nhl_fail("Failed to initialize Xbox memory layout (address range unavailable).");
         free(xbe_data);
-        return 1;
+        return 21;
     }
 
     g_xbox_mem_offset = xbox_GetMemoryOffset();

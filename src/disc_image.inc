@@ -14,11 +14,6 @@ struct DiscImage {
   std::string error;  // "" = it can be unpacked
 };
 
-std::wstring wide(const std::string& s, UINT cp) {
-  std::wstring w(s.size() + 1, 0);
-  w.resize(std::size_t(MultiByteToWideChar(cp, 0, s.c_str(), int(s.size()), &w[0], int(w.size()))));
-  return w;
-}
 bool read_at(HANDLE h, std::uint64_t at, void* to, DWORD n) {
   LARGE_INTEGER p;
   p.QuadPart = LONGLONG(at);

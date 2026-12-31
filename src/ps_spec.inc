@@ -6,7 +6,7 @@
  * pre-game scenes"). Here the same HLSL is compiled again with those words as
  * constants, so everything not used falls away. ps_main draws until the
  * setup's own shader is ready: a worker thread compiles them, and
- * nhl2k5_shaders.bin beside the exe keeps them for the next start.
+ * nhl2k5_shaders.bin beside the exe keeps them for the next start (with a data folder, its cache\: a copy of that one).
  *
  * NHL_PS_SPEC=0: ps_main only. =2: compile at once, in the draw (the
  * self-tests do), and leave the file alone. =3: as 2, and draw everything a
@@ -98,6 +98,22 @@ static void ps_spec_open(void)
     GetModuleFileNameW(NULL, path, MAX_PATH);
     s = wcsrchr(path, L'\\');
     wcscpy_s(s ? s + 1 : path, 30, L"nhl2k5_shaders.bin");
+    {
+        extern const char *nhl_data_dir(void);
+        const char *data = nhl_data_dir();
+        wchar_t own[MAX_PATH + 32];
+        if (*data && MultiByteToWideChar(CP_ACP, 0, data, -1, own, MAX_PATH)) {
+            FILE *f;
+            wcscat_s(own, MAX_PATH + 32, L"\\cache");
+            CreateDirectoryW(own, NULL);
+            wcscat_s(own, MAX_PATH + 32, L"\\nhl2k5_shaders.bin");
+            f = _wfopen(own, L"rb");
+            if (f) { if (fread(&got, 8, 1, f) != 1) got = 0; fclose(f); }
+            if (got != want) CopyFileW(path, own, FALSE);       /* none yet, or an older program's */
+            got = 0;
+            wcscpy_s(path, MAX_PATH + 32, own);
+        }
+    }
     s_ps_file = _wfsopen(path, L"r+b", _SH_DENYWR);
     if (s_ps_file && fread(&got, 8, 1, s_ps_file) == 1 && got == want) {
         PsKey k; uint32_t len;

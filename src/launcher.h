@@ -43,6 +43,14 @@ void nhl_game_dir(const NhlSettings *s, char *out, int size);
 void nhl_save_dir(const NhlSettings *s, char *out, int size);
 void nhl_music_dir(const NhlSettings *s, char *out, int size);
 
+/* The folder for everything the game makes: --data=<folder> or RECOMPLAUNCHER_DATA (data_dir.inc). "" = none given. */
+const char *nhl_data_dir(void);
+/* --data and --game as they were given, for a start of the exe by itself. */
+void nhl_options_again(wchar_t *out, int size);
+/* --prepare: set the game up without a window (prepare.inc). The exit code. */
+int nhl_wants_prepare(void);
+int nhl_prepare(void);
+
 /* Runs the launcher in the game window (gfx_open done) until FACE OFF (1;
  * settings saved) or QUIT / the window closing (0; settings saved).
  * Tests: NHL_LAUNCHER_TEST=<seconds>[:<page 0-5>][:quit]: that page, FACE OFF

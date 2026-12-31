@@ -27,6 +27,7 @@ extern "C" {
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
 #include <mutex>
 #include <string>
@@ -75,7 +76,6 @@ std::string exe_dir() {  // with a trailing separator
   std::string s = p;
   return s.substr(0, s.find_last_of('\\') + 1);
 }
-std::string ini_path() { return exe_dir() + "nhl2k5.ini"; }
 
 // Paths: the ANSI code page in the settings, UTF-8 for ImGui and SDL.
 std::string convert_cp(const std::string& s, UINT from, UINT to) {
@@ -97,6 +97,8 @@ std::string full_path(const std::string& p) {
   return s;
 }
 
+#include "data_dir.inc"
+std::string ini_path() { return base_dir() + "nhl2k5.ini"; }
 
 double now_s() {
   using namespace std::chrono;
@@ -168,6 +170,7 @@ void check_game(GameCheck& c, const std::string& dir) {
 }
 
 #include "disc_image.inc"
+#include "prepare.inc"
 
 // ---- State --------------------------------------------------------------------------------------------
 enum Page { PageGame, PageDisplay, PageGraphics, PageMusic, PageControls, PageOnline, PageCount };
@@ -486,7 +489,7 @@ void image_picked(Launcher& l, const char* utf8) {
   l.image = open_image(utf8);
   l.imageShown = true;
   l.unpack.error.clear();
-  std::snprintf(l.imageTo, sizeof l.imageTo, "%s", free_name(exe_dir() + "game").c_str());
+  std::snprintf(l.imageTo, sizeof l.imageTo, "%s", free_name(base_dir() + "game").c_str());
   std::fprintf(stderr, "[launcher] disc image: %s, %u files, %llu bytes\n", l.image.error.empty() ? "good" : l.image.error.c_str(),
                unsigned(l.image.files.size()), static_cast<unsigned long long>(l.image.bytes));
 }
@@ -518,7 +521,7 @@ void image_poll(Launcher& l) {
   // it is the game now; saves made with other game files stay in use (they are looked for beside the game)
   char saves[1200];
   nhl_save_dir(l.s, saves, sizeof saves);
-  if (!l.s->save_dir[0] && !std::getenv("NHL_SAVES") && GetFileAttributesA((std::string(saves) + "\\UDATA").c_str()) != INVALID_FILE_ATTRIBUTES)
+  if (data_dir().empty() && !l.s->save_dir[0] && !std::getenv("NHL_SAVES") && GetFileAttributesA((std::string(saves) + "\\UDATA").c_str()) != INVALID_FILE_ATTRIBUTES)
     std::snprintf(l.s->save_dir, sizeof l.s->save_dir, "%s", saves);
   l.s->game_dir[0] = 0;
   if (_stricmp(game_dir_of(l.s).c_str(), l.unpack.to.c_str())) std::snprintf(l.s->game_dir, sizeof l.s->game_dir, "%s", l.unpack.to.c_str());
@@ -608,8 +611,11 @@ void page_game(Launcher& l) {
   toggle("Sound on", &s.audio);
   ImGui::SameLine(0, 40 * g_s);
   toggle("Show this launcher when the game starts", &s.show_launcher);
-  note("Escape in the game always comes back here. Anything you haven't saved in the game is lost; "
-       "a save being written is finished first.");
+  note(std::getenv("RECOMPLAUNCHER") && !s.show_launcher
+           ? "Escape in the game goes back to RecompLauncher. Anything you haven't saved in the game is lost; "
+             "a save being written is finished first."
+           : "Escape in the game always comes back here. Anything you haven't saved in the game is lost; "
+             "a save being written is finished first.");
 }
 
 void page_display(Launcher& l) {
@@ -894,6 +900,17 @@ int clamp_choice(int v, std::initializer_list<int> allowed, int fallback) {
 
 }  // namespace
 
+extern "C" int nhl_wants_prepare(void) { return has_option("prepare"); }
+extern "C" int nhl_prepare(void) { return prepare(); }
+extern "C" const char* nhl_data_dir(void) { return data_dir().c_str(); }
+extern "C" void nhl_options_again(wchar_t* out, int size) {
+  std::wstring w;
+  if (!option("data").empty()) w += L" \"--data=" + wide(data_dir(), CP_ACP) + L"\"";
+  if (const std::string g = option("game"); !g.empty()) w += L" \"--game=" + wide(ansi_path(wide(g, CP_UTF8)), CP_ACP) + L"\"";
+  if (int(w.size()) >= size) w.clear();
+  wcscpy_s(out, std::size_t(size), w.c_str());
+}
+
 // ---- Settings file -------------------------------------------------------------------------------------
 extern "C" void nhl_settings_load(NhlSettings* s) {
   std::memset(s, 0, sizeof *s);
@@ -957,15 +974,17 @@ extern "C" void nhl_settings_save(const NhlSettings* s) {
     std::fprintf(stderr, "[launcher] could not write %s\n", ini_path().c_str());
 }
 
-// game=, NHL_GAME, `game` beside the exe, or a game_files folder in one of the folders above it.
+// --game, game=, NHL_GAME, what --prepare set up (prepare.inc), `game` beside the exe, or a game_files folder in one of the folders above it.
 extern "C" void nhl_game_dir(const NhlSettings* s, char* out, int size) {
   std::string d;
   const char* env = std::getenv("NHL_GAME");
-  if (s->game_dir[0]) d = s->game_dir;
+  if (const std::string arg = option("game"); !arg.empty()) d = ansi_path(wide(arg, CP_UTF8));
+  else if (s->game_dir[0] && (data_dir().empty() || file_exists(std::string(s->game_dir) + "\\default.xbe"))) d = s->game_dir;
   else if (env && *env) d = env;
+  else if (const std::string at = prepared_dir(); !at.empty()) d = at;
   else {
-    const std::string first = exe_dir() + "game";
-    d = first;
+    const std::string first = base_dir() + "game";
+    d = exe_dir() + "game";
     std::string up = exe_dir();
     for (int i = 0; i < 6 && !file_exists(d + "\\default.xbe") && up.size() > 3; ++i) {
       d = up + "game_files";
@@ -980,6 +999,7 @@ static void beside_game(const NhlSettings* s, const char* env, const char* set, 
   std::string d;
   if (e && *e) d = e;  // (tests keep their own saves and songs)
   else if (*set) d = set;
+  else if (!data_dir().empty()) d = data_dir() + "\\" + name;
   else d = game_dir_of(s) + "\\..\\" + name;
   std::snprintf(out, std::size_t(size), "%s", full_path(d).c_str());
 }
