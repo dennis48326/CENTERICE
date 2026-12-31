@@ -6,6 +6,35 @@ Windows program. Graphics: Direct3D 11. Controllers, window and sound: SDL3.
 The game's data is read from the unpacked disc in `../game_files`; none of it
 is in the exe.
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
+## How to play
+
+You need Windows (64-bit), a Direct3D 11 graphics card and your own copy of the North American Xbox release: its disc
+image (`.iso`), or a folder with its files (`default.xbe` and `vcdata`). Unpacking an image takes 4.6 GB.
+
+1. Put the program in a folder of its own, not in Program Files.
+2. Start `nhl2k5.exe`. On the GAME page, CHOOSE DISC IMAGE, then UNPACK (or BROWSE to the folder).
+3. FACE OFF. Escape goes back to the launcher.
+
+This repository has no ready-made program: the exe contains code made from the game, so you build it from your own copy (next
+section).
+
+### RecompLauncher and other launchers
+
+[RecompLauncher](https://recomplauncher.com) reads `recomplauncher.json` beside the exe: it asks for your disc, sets the game
+up, and Play starts it with no other window. Settings, saves, music and logs are then in the game's `recompdata` folder.
+The same options work anywhere:
+
+| Option | What it does |
+|---|---|
+| `--data=<folder>` | Everything the game makes goes there: settings, saves, music, log, shader cache, online key. `RECOMPLAUNCHER_DATA` does the same |
+| `--game=<folder>` | The unpacked game to play, for this start |
+| `--prepare --game=<image or folder>` | Sets the game up without a window: unpacks an image into `game` in the data folder, uses a folder where it is. Prints its progress; exit code 0 when ready |
+| `--launcher`, `--no-launcher` | Opens the game's own launcher, or skips it |
+
+`py -3 package.py <version>` makes the release zip with `recomplauncher.json` in it.
+
 ## Setting up from this repository
 
 This repository holds no game files and no code made from them. You need your own copy of the game; the C code of the
