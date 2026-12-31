@@ -1,0 +1,141 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "name": "CENTER ICE",
+  "repo": "dennis48326/CENTERICE",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your ESPN NHL 2K5 disc for Xbox, the North American release: its image (.iso), or a folder with its files (default.xbe and vcdata).",
+      "help": "The image is unpacked once, into the game's folder (4.6 GB). A folder is used where it is, so keep it.",
+      "role": "game",
+      "formats": [{ "type": "file", "extensions": ["iso", "xiso"] }, { "type": "folder" }],
+      "check": { "file": "default.xbe", "xdvdfs": "default.xbe" },
+      "dumps": [{ "name": "USA, Canada", "size": 7825162240, "crc32": "3cff795a" }]
+    }
+  ],
+  "prepare": {
+    "program": ["nhl2k5.exe"],
+    "args": ["--prepare", "--game={input:game}", "--data={data}"],
+    "label": "The game's files from your disc",
+    "done": ["{data}/prepared.txt"],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": ["nhl2k5.exe"],
+    "args": ["--data={data}"],
+    "opens": "game"
+  },
+  "saves": ["{data}/saves/UDATA"],
+  "folders": {
+    "game": [{ "path": "{data}/game" }],
+    "saves": [{ "path": "{data}/saves" }],
+    "music": [{ "path": "{data}/music" }],
+    "logs": [{ "path": "{data}/logs" }]
+  },
+  "actions": [
+    { "id": "music", "label": "Open Music Folder", "help": "Your own songs for the arena: each folder in it is a soundtrack. In the game: Options, Arena Music.", "open": "music" }
+  ],
+  "exit_codes": {
+    "20": "It couldn't find the game's files. Set it up again with your disc image.",
+    "21": "Windows didn't give the game the memory it needs. Restart the PC and try again."
+  },
+  "system": { "windows": { "graphics": { "d3d11": "11_0" } } },
+  "config": [
+    {
+      "id": "main",
+      "format": "ini",
+      "file": [{ "path": "{data}/nhl2k5.ini" }],
+      "new": { "fullscreen": "1", "launcher": "0" }
+    }
+  ],
+  "settings": [
+    {
+      "id": "window", "label": "Window", "group": "Display",
+      "help": "Full screen fills your display without a border. F11 switches while you play.",
+      "choices": [
+        { "label": "Full Screen", "set": { "fullscreen": "1" } },
+        { "label": "Windowed", "set": { "fullscreen": "0" } }
+      ],
+      "defaults": { "fullscreen": "0" }
+    },
+    {
+      "id": "window_size", "label": "Window Size", "group": "Display",
+      "help": "The first three fit a 4:3 picture, the others 16:9.",
+      "choices": [
+        { "label": "960 x 720", "set": { "window": "960x720" } },
+        { "label": "1280 x 960", "set": { "window": "1280x960" } },
+        { "label": "1600 x 1200", "set": { "window": "1600x1200" } },
+        { "label": "1280 x 720", "set": { "window": "1280x720" } },
+        { "label": "1600 x 900", "set": { "window": "1600x900" } },
+        { "label": "1920 x 1080", "set": { "window": "1920x1080" } },
+        { "label": "2560 x 1440", "set": { "window": "2560x1440" } }
+      ],
+      "defaults": { "window": "1280x960", "fullscreen": "0" },
+      "when": { "fullscreen": "0" }
+    },
+    {
+      "id": "aspect", "label": "Aspect Ratio", "group": "Display",
+      "help": "16:9 is the game's own widescreen mode: its menus and camera are laid out for it. Stretch pulls the 4:3 picture to the window's shape.",
+      "choices": [
+        { "label": "4:3", "set": { "aspect": "4:3" } },
+        { "label": "16:9 Widescreen", "set": { "aspect": "16:9" } },
+        { "label": "Stretch", "set": { "aspect": "stretch" } }
+      ],
+      "defaults": { "aspect": "4:3" }
+    },
+    {
+      "id": "resolution", "label": "Resolution", "group": "Graphics",
+      "help": "What the game draws at. 1x is the Xbox's own 480 lines. Automatic fits your screen.",
+      "choices": [
+        { "label": "Automatic", "set": { "resolution": "auto" } },
+        { "label": "1x (480 lines)", "set": { "resolution": "1" } },
+        { "label": "2x (960 lines)", "set": { "resolution": "2" } },
+        { "label": "3x (1440 lines)", "set": { "resolution": "3" } },
+        { "label": "4x (1920 lines)", "set": { "resolution": "4" } },
+        { "label": "6x (2880 lines)", "set": { "resolution": "6" } }
+      ],
+      "defaults": { "resolution": "auto" }
+    },
+    {
+      "id": "msaa", "label": "Anti-Aliasing", "group": "Graphics",
+      "help": "Smooths edges, on top of the resolution.",
+      "choices": [
+        { "label": "Off", "set": { "msaa": "1" } },
+        { "label": "2x MSAA", "set": { "msaa": "2" } },
+        { "label": "4x MSAA", "set": { "msaa": "4" } },
+        { "label": "8x MSAA", "set": { "msaa": "8" } }
+      ],
+      "defaults": { "msaa": "1" }
+    },
+    {
+      "id": "aniso", "label": "Texture Filtering", "group": "Graphics",
+      "help": "Keeps the ice, its lines and the boards sharp at shallow angles.",
+      "choices": [
+        { "label": "Game's Own", "set": { "aniso": "1" } },
+        { "label": "2x", "set": { "aniso": "2" } },
+        { "label": "4x", "set": { "aniso": "4" } },
+        { "label": "8x", "set": { "aniso": "8" } },
+        { "label": "16x", "set": { "aniso": "16" } }
+      ],
+      "defaults": { "aniso": "1" }
+    },
+    {
+      "id": "sound", "label": "Sound", "group": "Game",
+      "choices": [
+        { "label": "On", "set": { "audio": "1" } },
+        { "label": "Off", "set": { "audio": "0" } }
+      ],
+      "defaults": { "audio": "1" }
+    },
+    {
+      "id": "launcher", "label": "When You Press Play", "group": "Game",
+      "help": "CENTER ICE's own launcher is where you change the controller's buttons and sign in for online play.",
+      "choices": [
+        { "label": "Start the Game", "set": { "launcher": "0" } },
+        { "label": "Open CENTER ICE's Launcher", "set": { "launcher": "1" } }
+      ],
+      "defaults": { "launcher": "1" }
+    }
+  ]
+}
