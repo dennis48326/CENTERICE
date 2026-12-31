@@ -1,7 +1,7 @@
 // The start-up launcher (see launcher.h): an ESPN broadcast-style front end drawn with Dear ImGui (SDL3 + the
 // renderer's Direct3D 11 device, gfx_d3d11.c) in the game window, before the game loads. Pages: GAME (the game
 // files, sound), DISPLAY (window, aspect ratio), GRAPHICS (resolution, antialiasing, filtering), MUSIC (the songs
-// folder), CONTROLS (the keyboard map, pads found), ONLINE (online_page.inc). FACE OFF starts the game; settings live in nhl2k5.ini.
+// folder), CONTROLS (buttons_page.inc, the keyboard map, pads found), ONLINE (online_page.inc). FACE OFF starts the game; settings live in nhl2k5.ini.
 #include "launcher.h"
 
 extern "C" {
@@ -173,7 +173,7 @@ void check_game(GameCheck& c, const std::string& dir) {
 enum Page { PageGame, PageDisplay, PageGraphics, PageMusic, PageControls, PageOnline, PageCount };
 const char* const kPageNames[PageCount] = {"GAME", "DISPLAY", "GRAPHICS", "MUSIC", "CONTROLS", "ONLINE"};
 const char* const kPageBlurbs[PageCount] = {"Game files and sound", "Window and aspect ratio", "Resolution and smoothing",
-                                            "Your own songs in the arena", "Keyboard and gamepads",
+                                            "Your own songs in the arena", "Buttons, keyboard, gamepads",
                                             "Friends and leaderboards"};
 
 // A folder setting: its text box, and the folder dialog's answer (which may come on another thread).
@@ -437,7 +437,7 @@ bool tiles(const char* id, int* value, const int* values, const char* const* lab
     ImGui::PushID(id);
     ImGui::PushID(i);
     const ImVec2 p = ImGui::GetCursorScreenPos();
-    if (ImGui::InvisibleButton("##tile", ImVec2(w, h))) {
+    if (ImGui::InvisibleButton("##tile", ImVec2(w, h), ImGuiButtonFlags_EnableNav)) {
       *value = values[i];
       changed = true;
     }
@@ -729,8 +729,10 @@ void page_music(Launcher& l) {
   note("Adding songs later is safe. Taking songs away moves the ones after them in the game's list.");
 }
 
+#include "buttons_page.inc"
+
 void page_controls(Launcher& l) {
-  (void)l;
+  buttons_section(l);
   heading("KEYBOARD");
   ImGui::PushFont(pick(g_body, kBodySizes, 16 * g_s));
   if (ImGui::BeginTable("keys", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchSame)) {
@@ -871,11 +873,16 @@ void draw_launcher(Launcher& l, double t, double testKickoffAt) {
   ImGui::End();
 
   // keys: Enter = FACE OFF, gamepad Start too; Left / Right shoulders change page
-  if (can && (ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false) ||
+  // (none of them while a button is being chosen)
+  if (l.page != PageControls) g_pick.asking = -1, g_pick.settle = false;
+  if (buttons_busy()) io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableGamepad;
+  else io.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
+  const bool keys = !buttons_busy();
+  if (can && keys && (ImGui::IsKeyPressed(ImGuiKey_GamepadStart, false) ||
                     (ImGui::IsKeyPressed(ImGuiKey_Enter, false) && !ImGui::GetIO().WantTextInput)))
     l.kickoff = true;
-  if (ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false)) l.page = (l.page + PageCount - 1) % PageCount;
-  if (ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false)) l.page = (l.page + 1) % PageCount;
+  if (keys && ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false)) l.page = (l.page + PageCount - 1) % PageCount;
+  if (keys && ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false)) l.page = (l.page + 1) % PageCount;
   if (testKickoffAt >= 0 && t >= testKickoffAt) l.kickoff = true;
 }
 
@@ -895,6 +902,8 @@ extern "C" void nhl_settings_load(NhlSettings* s) {
   s->msaa = 1; s->aniso = 1; s->scale = 0;
   s->audio = 1; s->show_launcher = 1;
   std::strcpy(s->online_server, NHL_SERVER);
+  buttons_default(s->buttons[0]);
+  buttons_default(s->buttons[1]);
   std::ifstream f(ini_path());
   std::string line;
   while (std::getline(f, line)) {
@@ -914,6 +923,8 @@ extern "C" void nhl_settings_load(NhlSettings* s) {
     else if (k == "resolution") s->scale = v == "auto" ? 0 : std::clamp(n, 1, 8);
     else if (k == "audio") s->audio = n != 0;
     else if (k == "launcher") s->show_launcher = n != 0;
+    else if (k == "buttons_skater") buttons_parse(v, s->buttons[0]);
+    else if (k == "buttons_goalie") buttons_parse(v, s->buttons[1]);
     else if (k == "discord_name") std::snprintf(s->discord_name, sizeof s->discord_name, "%s", v.c_str());
     else if (k == "server_override" && !v.empty()) std::snprintf(s->online_server, sizeof s->online_server, "%s", v.c_str());
   }
@@ -935,6 +946,9 @@ extern "C" void nhl_settings_save(const NhlSettings* s) {
     f << "aniso=" << s->aniso << "\n";
     f << "audio=" << (s->audio ? 1 : 0) << "\n";
     f << "launcher=" << (s->show_launcher ? 1 : 0) << "\n";
+    f << "; what does A,B,X,Y,RB,LB,LT,RT on the ice\n";
+    f << "buttons_skater=" << buttons_text(s->buttons[0]) << "\n";
+    f << "buttons_goalie=" << buttons_text(s->buttons[1]) << "\n";
     f << "discord_name=" << s->discord_name << "\n";
     if (std::strcmp(s->online_server, NHL_SERVER)) f << "server_override=" << s->online_server << "\n";
     f.close();
@@ -974,6 +988,31 @@ extern "C" void nhl_music_dir(const NhlSettings* s, char* out, int size) { besid
 
 // NHL_LAUNCHER_MOUSE (launcher.h): the scripted mouse, on top of whatever SDL reported this frame.
 static std::string g_testShot;
+static void test_key(const std::string& name, bool down) {
+  SDL_Event e{};
+  e.type = down ? SDL_EVENT_KEY_DOWN : SDL_EVENT_KEY_UP;
+  e.key.windowID = SDL_GetWindowID(static_cast<SDL_Window*>(gfx_window()));
+  e.key.key = SDL_GetKeyFromName(name.c_str());
+  e.key.scancode = SDL_GetScancodeFromKey(e.key.key, nullptr);
+  e.key.down = down;
+  SDL_PushEvent(&e);
+}
+static void test_pad(const std::string& name, bool down) {  // a pad of our own, there from the first use on
+  static SDL_Joystick* j = nullptr;
+  if (!j) {
+    SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
+    SDL_VirtualJoystickDesc d;
+    SDL_INIT_INTERFACE(&d);
+    d.type = SDL_JOYSTICK_TYPE_GAMEPAD, d.naxes = SDL_GAMEPAD_AXIS_COUNT, d.nbuttons = SDL_GAMEPAD_BUTTON_COUNT, d.name = "Test pad";
+    j = SDL_OpenJoystick(SDL_AttachVirtualJoystick(&d));
+    SDL_SetJoystickVirtualAxis(j, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
+    SDL_SetJoystickVirtualAxis(j, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, -32768);
+  }
+  const SDL_GamepadAxis a = SDL_GetGamepadAxisFromString(name.c_str());
+  const SDL_GamepadButton b = SDL_GetGamepadButtonFromString(name.c_str());
+  if (a != SDL_GAMEPAD_AXIS_INVALID) SDL_SetJoystickVirtualAxis(j, a, down ? 32767 : -32768);
+  else if (b != SDL_GAMEPAD_BUTTON_INVALID) SDL_SetJoystickVirtualButton(j, b, down);
+}
 static void test_mouse(double t) {
   struct Ev { double at; std::string what; float x, y; };
   static std::vector<Ev> evs;
@@ -991,7 +1030,7 @@ static void test_mouse(double t) {
         const std::size_t c1 = one.find(':'), c2 = one.find(':', c1 + 1);
         if (c1 == std::string::npos || c2 == std::string::npos) continue;
         Ev v{std::atof(one.c_str()) / 1000.0, one.substr(c1 + 1, c2 - c1 - 1), 0, 0};
-        if (v.what == "type" || v.what == "shot") v.what += one.substr(c2);
+        if (v.what == "type" || v.what == "shot" || v.what.rfind("key", 0) == 0 || v.what.rfind("pad", 0) == 0) v.what += one.substr(c2);
         else std::sscanf(one.c_str() + c2, ":%f:%f", &v.x, &v.y);
         evs.push_back(v);
       }
@@ -1004,6 +1043,10 @@ static void test_mouse(double t) {
     const Ev& v = evs[next++];
     if (v.what.rfind("type:", 0) == 0) io.AddInputCharactersUTF8(v.what.c_str() + 5);
     else if (v.what.rfind("shot:", 0) == 0) g_testShot = v.what.substr(5);
+    else if (v.what.rfind("keydown:", 0) == 0) test_key(v.what.substr(8), true);
+    else if (v.what.rfind("keyup:", 0) == 0) test_key(v.what.substr(6), false);
+    else if (v.what.rfind("paddown:", 0) == 0) test_pad(v.what.substr(8), true);
+    else if (v.what.rfind("padup:", 0) == 0) test_pad(v.what.substr(6), false);
     else mx = v.x, my = v.y, button = v.what == "down" ? 1 : v.what == "up" ? 0 : -1;
   }
   io.AddMousePosEvent(mx, my);
@@ -1048,6 +1091,7 @@ extern "C" int nhl_launcher_run(NhlSettings* s) {
   load_fonts();
   apply_style();
   ImGui_ImplSDL3_InitForD3D(l.window);
+  ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_AutoAll);  // any pad works the launcher, not the first only
   ImGui_ImplDX11_Init(static_cast<ID3D11Device*>(gfx_d3d_device()), static_cast<ID3D11DeviceContext*>(gfx_d3d_context()));
 
   if (const char* im = SDL_getenv("NHL_LAUNCHER_IMAGE")) image_picked(l, im);  // (SDL's: UTF-8)

@@ -70,6 +70,12 @@ Keyboard (added to pad 1):
 | arrows | D-pad | 1 3 | triggers |
 | Enter, Backspace | Start, Back | Shift, Ctrl | stick clicks |
 
+The buttons can be changed on the launcher's CONTROLS page: turn to a situation (offense with the puck, offense without it,
+defense, goalie with the puck, goalie without it), choose an action, press its new button or pick it. The two buttons change places.
+The three skater pages share one set of buttons, the goalie pages have their own, and the set changes when the goalie gets the
+puck. This counts on the ice only, for every pad and the keyboard: menus and the pause menu keep the usual buttons. The game's own controller
+layout screen doesn't show it, and swaps made there come on top. The sticks, the D-pad and Start stay as they are.
+
 Saves are in `../saves`. A log, `nhl2k5.log`, is written beside the exe.
 
 ### From a disc image
@@ -116,6 +122,7 @@ The launcher keeps them in `nhl2k5.ini` beside the exe:
     aspect=4:3|16:9|stretch     resolution=auto   (or 1 to 8 times 640x480)
     msaa=1|2|4|8                aniso=1|2|4|8|16
     audio=0                     launcher=0   (straight into the game)
+    buttons_skater=A,B,X,Y,RB,LB,LT,RT   buttons_goalie=..   (the button that does what A, B, X.. did)
     discord_name=<name>         server_override=<address[:port]>   (another server)
 
 Empty folders are found by themselves: the game in `game` beside the exe or `game_files` in a folder
@@ -200,6 +207,7 @@ team names to that.
 | `src/disc_image.inc` | the launcher's disc image reader and unpacker |
 | `src/online_page.inc` | the launcher's ONLINE page |
 | `src/input_sdl.c` | SDL pads and keyboard, scripted input for tests |
+| `src/remap.inc`, `src/buttons_page.inc` | the player's own buttons: in the game, in the launcher |
 | `src/music_import.c` | the music folder as Xbox soundtracks (`TDATA/fffe0000/music`: ST.DB and WMA files) |
 | `src/recomp_manual.c` | reports for failed indirect calls |
 | `src/prof.c` | sampling profiler (`NHL_PROF`) |

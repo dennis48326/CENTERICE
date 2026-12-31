@@ -152,7 +152,7 @@ static void pad_press(XBOX_GAMEPAD *p, const char *name)
 }
 
 /* NHL_PAD_FILE=<file>: the same from a file that somebody adds lines to while the game runs, one after the other:
- * <button>[:<hold ms>], wait:<ms>, shot:<file.bmp> (the window's picture), quit, random:<number> (from then on NHL_PAD_RANDOM's). */
+ * <button>[+<button>..][:<hold ms>], wait:<ms>, shot:<file.bmp> (the window's picture), quit, random:<number> (from then on NHL_PAD_RANDOM's). */
 static unsigned s_pad_random_now = 1;
 static void pad_file(XBOX_GAMEPAD *p)
 {
@@ -165,7 +165,12 @@ static void pad_file(XBOX_GAMEPAD *p)
     const ULONGLONG now = GetTickCount64();
     if (!init) { init = 1; path = getenv("NHL_PAD_FILE"); if (path) path = _strdup(path); }
     if (!path || !*path) return;
-    if (now < until) { pad_press(p, what); return; }
+    if (now < until) {
+        char one[300], *c;
+        strcpy(one, what);
+        for (char *n = strtok_s(one, "+", &c); n; n = strtok_s(NULL, "+", &c)) pad_press(p, n);
+        return;
+    }
     if (now < rest || now - looked < 20) return;
     looked = now;
     FILE *f = fopen(path, "rb");
@@ -260,6 +265,8 @@ static void pad_random(XBOX_GAMEPAD *p)
     else if (button == 9) p->bAnalogButtons[XBOX_BUTTON_RTRIGGER] = 255;
 }
 
+#include "remap.inc"
+
 DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *st)
 {
     SDL_Gamepad *g;
@@ -321,6 +328,7 @@ DWORD xbox_InputGetState(DWORD port, XBOX_INPUT_STATE *st)
         pad_file(p);
         pad_random(p);
     }
+    buttons_apply(port, p);
     /* The game looks for changes by packet number. */
     if (memcmp(p, &s_last[port], sizeof *p)) {
         s_last[port] = *p;

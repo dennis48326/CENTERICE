@@ -28,11 +28,15 @@ typedef struct {
     int  scale;              /* resolution= auto (0) or 1..8 x the game's 640x480 / 720x480 */
     int  audio;              /* audio=      0 = muted */
     int  show_launcher;      /* launcher=   0 = straight into the game */
+    /* buttons_skater=, buttons_goalie= [Xbox button] = the button on the pad that does it (0-7: A B X Y BLACK WHITE LT RT) */
+    unsigned char buttons[2][8];
     char discord_name[16];   /* discord_name= the player's name on the server, from Discord; the launcher keeps it */
     char online_server[128]; /* in place of Xbox Live: NHL_SERVER, unless there is a server_override=address[:port] */
 } NhlSettings;
 
 void nhl_settings_load(NhlSettings *s);         /* defaults, then nhl2k5.ini */
+/* (input_sdl.c, remap.inc) */
+void nhl_buttons_set(const unsigned char *skater, const unsigned char *goalie);
 void nhl_settings_save(const NhlSettings *s);
 /* The folders the settings mean (environment, setting, default). */
 void nhl_game_dir(const NhlSettings *s, char *out, int size);
@@ -44,7 +48,7 @@ void nhl_music_dir(const NhlSettings *s, char *out, int size);
  * Tests: NHL_LAUNCHER_TEST=<seconds>[:<page 0-5>][:quit]: that page, FACE OFF
  * (or QUIT) by itself after that time; NHL_LAUNCHER_SHOT=<file.bmp>: its last
  * frame; NHL_LAUNCHER_MOUSE="<ms>:<move|down|up>:<x>:<y>,<ms>:shot:<file.bmp>":
- * a scripted mouse (client pixels); NHL_LAUNCHER_IMAGE=<iso>: as if dropped on the window. */
+ * a scripted mouse (client pixels), also <ms>:<keydown|keyup>:<SDL key name> and <ms>:<paddown|padup>:<SDL gamepad button or axis>; NHL_LAUNCHER_IMAGE=<iso>: as if dropped on the window. */
 int nhl_launcher_run(NhlSettings *s);
 
 #ifdef __cplusplus

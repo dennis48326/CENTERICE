@@ -1060,6 +1060,20 @@ void sub_000344E0(void)
     RET(0);
 }
 
+/* The player's own buttons (remap.inc): which pad's player the game asks about, and in what situation. The game has 8 pads,
+ * four of each side of an online match; 0x86909C is this machine's side. */
+extern void nhl_buttons_asked(int port, int situation);
+extern void nhl_buttons_tick(void);
+extern void sub_0014D740_gen(void);
+void sub_0014D740(void)
+{
+    const uint32_t pad = g_ecx, first = MEM32(0x86909Cu) * 4;
+    if (g_edx && first <= 4)
+        for (uint32_t i = 0; i < 4; ++i)
+            if (MEM32(0x819478u + (first + i) * 4) == pad) { nhl_buttons_asked((int)i, (int)g_edx); break; }
+    sub_0014D740_gen();
+}
+
 /* The sync test (sync_test.inc): what it asks before the game's own, which stays as <name>_gen. */
 extern void sub_002B60B0_gen(void);
 void sub_002B60B0(void);

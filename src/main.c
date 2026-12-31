@@ -341,6 +341,7 @@ static int start_settings(void)
         gfx_apply_window(s.window_w, s.window_h, s.fullscreen);
         nhl_game_dir(&s, s_game_dir, (int)sizeof s_game_dir);
     }
+    nhl_buttons_set(s.buttons[0], s.buttons[1]);
     /* Never the toolkit's default folder for saves: every game built with it shares that one. */
     nhl_save_dir(&s, s_save_dir, (int)sizeof s_save_dir);
     nhl_music_dir(&s, s_music_dir, (int)sizeof s_music_dir);
