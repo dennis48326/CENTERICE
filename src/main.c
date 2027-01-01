@@ -63,6 +63,7 @@ extern ptrdiff_t g_xbox_mem_offset;
 #define YOUR_GAME_ENTRY_POINT   0x00011074  /* XBE entry point VA */
 /* The game files (start_settings). */
 static char s_game_dir[1100];
+const char *nhl_game_files(void) { return s_game_dir; }     /* (netplay.inc) */
 /* The Xbox hard disk (saves, scratch partitions): NHL_SAVES, saves=, or `saves` beside the game files. */
 static char s_save_dir[1200];
 /* The user's songs (music_import.c): NHL_MUSIC, music=, or `music` beside the game files. */
@@ -389,9 +390,10 @@ static bool SDLCALL leave_filter(void *unused, SDL_Event *e)
  * back to its dashboard by restarting). */
 static void leave_game(int to_launcher)
 {
-    extern void nhl_input_quiet(void);
+    extern void nhl_input_quiet(void), netplay_quit(void);
     SDL_HideWindow((SDL_Window *)gfx_window());
     nhl_input_quiet();
+    netplay_quit();                             /* (the other player is told) */
     fprintf(stderr, "[LEAVE] %s\n", to_launcher ? "back to the launcher" : "window closed");
     if (to_launcher) {
         WCHAR exe[MAX_PATH], again[2500], cmd[MAX_PATH + 2560];

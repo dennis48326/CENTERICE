@@ -239,6 +239,7 @@ static int s_gpu_sync = -1, s_gpu_frames = -1;
  * [GPUF] at the present: time in pushes, clears, the present itself (vsync
  * included) and idle, since the last present. Times in ms. */
 static void roster_fuzz_frame(void);        /* roster_fuzz.inc */
+void netplay_frame(void);                   /* netplay.inc: is an online match over? */
 static int s_frame_log = -1;
 static double s_now_ms(void)
 {
@@ -872,6 +873,7 @@ void sub_003A0AA0(void)
             gpu_wait(presents[(swaps - (uint32_t)s_gpu_frames) % 9]);
     }
     roster_fuzz_frame();
+    netplay_frame();
     if (frame_log()) {
         static double last;
         double now = s_now_ms();
@@ -1092,6 +1094,7 @@ void sub_0012F4C0(void);
 extern void sub_0021FFB0_gen(void);
 void sub_0021FFB0(void);
 extern void sub_000430C0(void);
+static void np_tick(void);                  /* netplay.inc */
 #include "sync_test.inc"
 
 /* Xbox Live's place (live.inc): the generated bodies stay, as <name>_gen. The recompiler (--exclude-manual) reads the list here. */
@@ -1331,9 +1334,19 @@ extern void sub_0040CD16_gen(void);
 void sub_0040CD16(void);
 extern void sub_002CD680_gen(void);
 void sub_002CD680(void);
-extern void sub_00233B80(void);
+extern void sub_0021F5B0_gen(void);
+void sub_0021F5B0(void);
+extern void sub_00231010_gen(void);
+void sub_00231010(void);
+extern void sub_00220820_gen(void);
+void sub_00220820(void);
+extern void sub_00224510_gen(void);
+void sub_00224510(void);
+extern void sub_0022B270_gen(void);
+void sub_0022B270(void);
+extern void sub_00233B80(void), sub_00223B60(void), sub_002B4D10(void), sub_0038B8C0(void), sub_00177940(void);
 extern void nhl_to_launcher(int online);        /* main.c */
-#include <stdarg.h>
+#include "netplay.inc"
 #include "live.inc"
 
 /* The franchise lineup bug (roster_fix.inc): the generated bodies stay, as <name>_gen. */

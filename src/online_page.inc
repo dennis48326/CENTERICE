@@ -66,5 +66,5 @@ void page_online(Launcher& l) {
   }
   ImGui::Dummy(ImVec2(1, 10 * g_s));
   note("Your account is the same as in ESPN NFL 2K5: sign in with the same Discord account, and your name and friends are there too. "
-       "Friends, news and leaderboards work. Online matches do not work yet in this game.");
+       "Both players of a match need the same version of this program.");
 }

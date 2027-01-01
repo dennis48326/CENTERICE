@@ -96,8 +96,8 @@ recomp_func_t recomp_lookup_manual(uint32_t xbox_va)
      * if (xbox_va == 0x000ABCDE) return fixed_sub_000ABCDE;
      */
 
-    (void)xbox_va;
-    return (recomp_func_t)0;
+    extern recomp_func_t live_lookup(uint32_t va);      /* live.inc */
+    return live_lookup(xbox_va);
 }
 
 /* ── ICALL failure logging ─────────────────────────────────── */

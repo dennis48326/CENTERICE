@@ -180,7 +180,7 @@ void sub_002B60B0(void)
     uint32_t i, k;
 
     nhl_buttons_tick();                         /* remap.inc */
-    if (st_mode == 0) { sub_002B60B0_gen(); return; }
+    if (st_mode == 0) { sub_002B60B0_gen(); np_tick(); return; }
     if (st_mode < 0) {
         const char *r = getenv("NHL_SYNC_RECORD"), *p = getenv("NHL_SYNC_PLAY"), *n = getenv("NHL_SYNC_TICKS"), *s = getenv("NHL_SYNC_SEED2");
         uint32_t head[2] = {ST_MAGIC, 20040830u};
@@ -199,7 +199,7 @@ void sub_002B60B0(void)
             fprintf(stderr, "[SYNC] %s\n", st_mode == 1 ? "recording" : "playing back");
         }
         g_ecx = ecx; g_edx = edx;
-        if (!st_mode) { sub_002B60B0_gen(); return; }
+        if (!st_mode) { sub_002B60B0_gen(); np_tick(); return; }
     }
     sub_002B60B0_gen();
     st_look(t.v);

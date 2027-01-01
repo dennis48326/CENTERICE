@@ -122,9 +122,13 @@ main menu says SIGNED IN and the name. Discord is the only way in: no name is ty
 
 - The account is the same as in NFL 2K5 if it is the same Discord account: same name, same friends. A friend in the
   other game is shown with that game's name. One game at a time: signing in here signs the other one out.
-- Works: friends and requests, the latest news, the leaderboards (Overall, Offense, Defense), signing out and in.
-- Not yet: matches. Quick Match and OptiMatch find none, Create a Match says that it could not be created. So the
-  leaderboards are empty for now, and new friends come from NFL 2K5: the game only offers people one has played.
+- Works: Quick Match, OptiMatch and Create a Match: ranked and unranked games, Battle Mode, Skills Competition. Friends and
+  requests, the latest news, records, ratings and the leaderboards (Overall, Offense, Defense), signing out and in.
+- Both players need the same version of this port and the same game files. Both play with the disc's rosters and the usual rules and
+  sliders; what the host chose in Create a Match comes on top. Your own settings are back after the match.
+- Ranked games: the host is the home team (on the right), the challenger the visitor; the D-pad only takes your controller to that side.
+  If the other side disappears, the game returns to the menu and the one who stayed gets the win, for less.
+- Quick Match only looks for ordinary games; OptiMatch finds the others, by Game Mode.
 - Not there: leagues, ESPN messages, downloads, voice (ESPN's and Microsoft's own servers).
 
 `nhl2k5_online.key` beside the exe is the player's key: keep it, give it to nobody.
@@ -232,6 +236,7 @@ team names to that.
 | `src/d3d_hle.c` | the game's D3D entry points, and `sub_000344E0`, the idle thread, which spun on a lock |
 | `src/gfx_d3d11.c`, `gfx_*.inc` | the renderer |
 | `src/live.inc` | our server instead of Xbox Live, this game's part: which function is which, and what only this game does. The rest is the shared `live/` (its README says how) |
+| `src/netplay.inc` | an online match: both PCs run all of it and exchange only the pads, with checksums every tick. A function defined there needs its `_gen` line in `d3d_hle.c`, then regen |
 | `src/sync_test.inc` | the sync test (below) |
 | `src/disc_image.inc` | the launcher's disc image reader and unpacker |
 | `src/online_page.inc` | the launcher's ONLINE page |
@@ -283,7 +288,19 @@ What a match needs for that. The game does all of it itself online; the test swi
   allows may drift. The test says so ("too slow for the recording") and counts nothing after that.
 
 The second random generator (`0x55B9F0`) may differ: copies with another seed for it still played the same match.
-Not tried: two different PCs (another CPU), a whole match to the end, two players' pads, the network.
+
+## Online matches, for developers
+
+`../analysis/live.sh` runs a server and two copies (Ann, Bob) on this PC, `liveto.sh` finds the way through the menus, `net/go.sh [ENV=..]` both
+up to the challenge, `liveto.sh play` on to the ice. Settings for tests:
+
+- `NHL_NET_CHECK=1` writes packets down, `NHL_NET_DELAY=<ms>[:<more>]`, `NHL_NET_LOSS=<percent>`, `NHL_NET_HITCH=<ms>`, `NHL_NET_RELAY=1` (only through the server)
+- `NHL_NET_SCRAMBLE=1` (one side): other rules and sliders; `NHL_LIVE_PERIOD=<minutes>`; `NHL_NET_GOAL=<tick>:<team>` (both sides the same): a goal
+- `NHL_NET_DUMP=<file>:<tick>,..`: the game's variables, to compare; `NHL_NET_KEEP=1`: go on although the two differ
+
+Checked on one PC (1 January 2027): a game of 31 minutes with two overtimes, ranked games to the end with 160 ms and 5 % loss, a second game
+after the first, the other side gone, rules changed in the pause menu, Battle Mode, Skills Competition.
+Not tried: two different PCs (another CPU), several players on one side, invitations by friends.
 
 ## Licence
 
