@@ -1,4 +1,4 @@
-# ESPN NHL 2K5, native Windows build
+# Center Ice: ESPN NHL 2K5, native Windows build
 
 The original Xbox game (`default.xbe`), statically recompiled to C with
 [xboxrecomp](https://github.com/sp00nznet/xboxrecomp) and built as an x64
@@ -14,11 +14,11 @@ You need Windows (64-bit), a Direct3D 11 graphics card and your own copy of the 
 image (`.iso`), or a folder with its files (`default.xbe` and `vcdata`). Unpacking an image takes 4.6 GB.
 
 1. Put the program in a folder of its own, not in Program Files.
-2. Start `nhl2k5.exe`. On the GAME page, CHOOSE DISC IMAGE, then UNPACK (or BROWSE to the folder).
+2. Start `CenterIce.exe`. On the GAME page, CHOOSE DISC IMAGE, then UNPACK (or BROWSE to the folder).
 3. FACE OFF. Escape goes back to the launcher.
 
-This repository has no ready-made program: the exe contains code made from the game, so you build it from your own copy (next
-section).
+Updating from v1.1.3 or older: unzip over the old folder, start `CenterIce.exe` from now on and delete `nhl2k5.exe`. Settings,
+saves and the online sign-in stay (`nhl2k5.ini`, `nhl2k5.log` and `nhl2k5_online.key` keep their names).
 
 ### RecompLauncher and other launchers
 
@@ -76,11 +76,11 @@ The commands are for PowerShell.
        cmake -S . -B build -DNHL_SDL3_DIR=<SDL3 folder>/cmake -DNHL_IMGUI_DIR=<Dear ImGui folder> -DLIVE_HOME=../nfl2k5
        cmake --build build --config RelWithDebInfo --parallel --target nhl2k5
 
-5. Start `build/RelWithDebInfo/nhl2k5.exe`. It finds `game_files` by itself.
+5. Start `build/RelWithDebInfo/CenterIce.exe`. It finds `game_files` by itself.
 
 ## Playing
 
-`build/RelWithDebInfo/nhl2k5.exe` opens the launcher: game files, display, graphics, music folder,
+`build/RelWithDebInfo/CenterIce.exe` opens the launcher: game files, display, graphics, music folder,
 controls, online. FACE OFF (or Enter, or Start on a pad) starts the game.
 
 F11: full screen. Escape: leave the game, back to the launcher; what the game hasn't saved is lost.

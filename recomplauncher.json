@@ -1,7 +1,7 @@
 {
   "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
   "format": 1,
-  "name": "CENTER ICE",
+  "name": "Center Ice",
   "repo": "dennis48326/CENTERICE",
   "inputs": [
     {
@@ -15,14 +15,14 @@
     }
   ],
   "prepare": {
-    "program": ["nhl2k5.exe"],
+    "program": ["CenterIce.exe"],
     "args": ["--prepare", "--game={input:game}", "--data={data}"],
     "label": "The game's files from your disc",
     "done": ["{data}/prepared.txt"],
     "keeps_copy": true
   },
   "start": {
-    "program": ["nhl2k5.exe"],
+    "program": ["CenterIce.exe"],
     "args": ["--data={data}"],
     "opens": "game"
   },
@@ -130,10 +130,10 @@
     },
     {
       "id": "launcher", "label": "When You Press Play", "group": "Game",
-      "help": "CENTER ICE's own launcher is where you change the controller's buttons and sign in for online play.",
+      "help": "Center Ice's own launcher is where you change the controller's buttons and sign in for online play.",
       "choices": [
         { "label": "Start the Game", "set": { "launcher": "0" } },
-        { "label": "Open CENTER ICE's Launcher", "set": { "launcher": "1" } }
+        { "label": "Open Center Ice's Launcher", "set": { "launcher": "1" } }
       ],
       "defaults": { "launcher": "1" }
     }

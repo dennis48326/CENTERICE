@@ -1,7 +1,7 @@
 #!/bin/bash
 # sync.sh rec <name> <ticks> [ENV=v..]          record a match played by random buttons (NHL_SYNC_RECORD; analysis/sync/<name>.*)
 # sync.sh play <name> <copies> <tag> [ENV=v..]  play it back in so many copies at once and compare
-cd "$(dirname "$0")/.."; W=$(cygpath -m "$PWD")/analysis/sync; mkdir -p $W; X=nhl2k5/build/RelWithDebInfo/nhl2k5.exe; export RECOMP_MUTE=1 NHL_LIVE=
+cd "$(dirname "$0")/.."; W=$(cygpath -m "$PWD")/analysis/sync; mkdir -p $W; X=nhl2k5/build/RelWithDebInfo/CenterIce.exe; export RECOMP_MUTE=1 NHL_LIVE=
 prof() { mkdir -p $1; for d in UDATA TDATA; do [ -d $1/$d ] || cp -r saves/$d $1/; done; }     # the same profile for every run
 c=$1; n=$2; k=$3; shift 3
 if [ $c = rec ]; then

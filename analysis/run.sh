@@ -3,7 +3,7 @@
 cd "$(dirname "$0")/.."; N=$1; S=$2; SH=
 for f in ${3//,/ }; do SH="$SH,$f:analysis/shots/$N-$f.bmp"; done
 rm -f analysis/shots/$N-*
-NHL_SHOT=${SH#,} NHL_WINDOW=${NHL_WINDOW:-1280x960} timeout -k 5 $S nhl2k5/build/RelWithDebInfo/nhl2k5.exe > analysis/$N.log 2>&1
+NHL_SHOT=${SH#,} NHL_WINDOW=${NHL_WINDOW:-1280x960} timeout -k 5 $S nhl2k5/build/RelWithDebInfo/CenterIce.exe > analysis/$N.log 2>&1
 echo "exit $?"
 python - $N <<'P'
 import sys,glob

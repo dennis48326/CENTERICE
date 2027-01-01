@@ -388,17 +388,17 @@ void draw_header(ImDrawList* dl, ImVec2 sz, const Launcher& l) {
   const float x = 48 * g_s, y = 34 * g_s;
   ImFont* tag = pick(g_title, kTitleSizes, 40 * g_s);
   ImFont* title = pick(g_title, kTitleSizes, 66 * g_s);
-  // "ESPN" on a red slab, then "NHL 2K5"
-  const ImVec2 espnSz = tag->CalcTextSizeA(tag->FontSize, FLT_MAX, 0, "ESPN");
+  // "CENTER" on a red slab, then "ICE"
+  const ImVec2 tagSz = tag->CalcTextSizeA(tag->FontSize, FLT_MAX, 0, "CENTER");
   const float slabH = title->FontSize * 0.86f;
   const ImVec2 a(x, y + (title->FontSize - slabH) * 0.5f);
-  const ImVec2 b(a.x + espnSz.x + 34 * g_s, a.y + slabH);
+  const ImVec2 b(a.x + tagSz.x + 34 * g_s, a.y + slabH);
   dl->AddQuadFilled(ImVec2(a.x + 12 * g_s, a.y), ImVec2(b.x, a.y), ImVec2(b.x - 12 * g_s, b.y), ImVec2(a.x, b.y), U32(kRed));
-  text_at(dl, tag, ImVec2(a.x + 17 * g_s, a.y + (slabH - tag->FontSize) * 0.5f), kWhite, "ESPN");
-  text_at(dl, title, ImVec2(b.x + 16 * g_s, y), kWhite, "NHL 2K5");
+  text_at(dl, tag, ImVec2(a.x + 17 * g_s, a.y + (slabH - tag->FontSize) * 0.5f), kWhite, "CENTER");
+  text_at(dl, title, ImVec2(b.x + 16 * g_s, y), kWhite, "ICE");
   ImFont* sub = pick(g_bold, kBodySizes, 17 * g_s);
-  const ImVec2 tsz = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0, "NHL 2K5");
-  text_at(dl, sub, ImVec2(b.x + 40 * g_s + tsz.x, y + title->FontSize * 0.30f), kGold, "PC EDITION");
+  const ImVec2 tsz = title->CalcTextSizeA(title->FontSize, FLT_MAX, 0, "ICE");
+  text_at(dl, sub, ImVec2(b.x + 40 * g_s + tsz.x, y + title->FontSize * 0.30f), kGold, "ESPN NHL 2K5 ON PC");
   text_at(dl, sub, ImVec2(b.x + 40 * g_s + tsz.x, y + title->FontSize * 0.30f + sub->FontSize * 1.2f), kGrey,
           "Static recompilation of the Xbox game");
   // the game status pill at the right
@@ -951,7 +951,7 @@ extern "C" void nhl_settings_save(const NhlSettings* s) {
   const std::string tmp = ini_path() + ".tmp";  // a whole file or none
   std::ofstream f(tmp, std::ios::trunc);
   if (f) {
-    f << "; ESPN NHL 2K5 (PC) settings, written by the launcher\n";
+    f << "; Center Ice (ESPN NHL 2K5 on PC) settings, written by the launcher\n";
     f << "game=" << s->game_dir << "\n";
     f << "saves=" << s->save_dir << "\n";
     f << "music=" << s->music_dir << "\n";

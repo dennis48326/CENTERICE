@@ -280,7 +280,7 @@ void nhl_fail(const char *msg)
 {
     fprintf(stderr, "[FATAL] %s\n", msg);
     if (!s_unattended && !s_recomplauncher)
-        MessageBoxA(NULL, msg, "ESPN NHL 2K5", MB_ICONERROR);
+        MessageBoxA(NULL, msg, "Center Ice", MB_ICONERROR);
 }
 
 static int has_xbe(const char *dir)
@@ -427,7 +427,7 @@ static void leave_when_asked(void)
         if (!asked) {
             asked = now;
             fprintf(stderr, "[LEAVE] waiting for the save being written\n");
-            SDL_SetWindowTitle((SDL_Window *)gfx_window(), "ESPN NHL 2K5 - finishing the save...");
+            SDL_SetWindowTitle((SDL_Window *)gfx_window(), "Center Ice - finishing the save...");
         }
         return;
     }
@@ -500,7 +500,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
     }
     use_data_dir();
     open_log();
-    printf("=== ESPN NHL 2K5 - Static Recompilation ===\n");
+    printf("=== Center Ice (ESPN NHL 2K5) - Static Recompilation ===\n");
 
     SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
     _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
@@ -600,7 +600,7 @@ static int run_game(void)
         if (!load_xbe(xbe_path, &xbe_data, &xbe_size)) {
             char msg[1400];
             snprintf(msg, sizeof msg, "Could not load %s.\n\n"
-                     "Start nhl2k5.exe --launcher and choose the disc image or the folder with the "
+                     "Start CenterIce.exe --launcher and choose the disc image or the folder with the "
                      "game's files (default.xbe and vcdata).", xbe_path);
             nhl_fail(msg);
             return 20;      /* (recomplauncher.json says what 20 and 21 are) */

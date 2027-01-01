@@ -356,7 +356,7 @@ static void convert_all(int show)
         wc.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
         wc.hCursor = LoadCursorW(NULL, (LPCWSTR)IDC_ARROW);
         RegisterClassW(&wc);
-        w = CreateWindowW(wc.lpszClassName, L"ESPN NHL 2K5", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
+        w = CreateWindowW(wc.lpszClassName, L"Center Ice", WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_VISIBLE,
                           (GetSystemMetrics(SM_CXSCREEN) - 440) / 2, (GetSystemMetrics(SM_CYSCREEN) - 140) / 2,
                           440, 140, NULL, NULL, wc.hInstance, NULL);
         text = CreateWindowW(L"STATIC", L"", WS_CHILD | WS_VISIBLE | SS_CENTER, 10, 25, 405, 60, w, NULL, wc.hInstance, NULL);

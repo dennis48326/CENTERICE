@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BUILD = os.path.join(HERE, "build", "RelWithDebInfo")
 DIST = os.path.join(HERE, "..", "dist", "nhl2k5")
 FILES = [
-    (BUILD, "nhl2k5.exe"), (BUILD, "SDL3.dll"), (BUILD, "nhl2k5_shaders.bin"), (HERE, "recomplauncher.json"),
+    (BUILD, "CenterIce.exe"), (BUILD, "SDL3.dll"), (BUILD, "nhl2k5_shaders.bin"), (HERE, "recomplauncher.json"),
     (HERE, "LICENSE"), (DIST, "README.txt"), (DIST, "msvcp140.dll"), (DIST, "vcruntime140.dll"), (DIST, "vcruntime140_1.dll"),
 ]
 

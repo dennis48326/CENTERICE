@@ -2033,7 +2033,7 @@ void gfx_open(void)
     e = getenv("NHL_WINDOW");
     if (e && sscanf(e, "%dx%d", &ww, &wh) == 2 && (ww < 320 || wh < 240))
         ww = 1280, wh = 960;
-    s_window = SDL_CreateWindow("ESPN NHL 2K5", ww, wh, SDL_WINDOW_RESIZABLE);
+    s_window = SDL_CreateWindow("Center Ice", ww, wh, SDL_WINDOW_RESIZABLE);
     if (!s_window) {
         fprintf(stderr, "[GFX] SDL_CreateWindow: %s\n", SDL_GetError());
         ExitProcess(1);

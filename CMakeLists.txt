@@ -39,6 +39,7 @@ add_executable(${PROJECT_NAME} WIN32
     ${LIVE_SOURCES}      # (this game's own part: src/live.inc, in d3d_hle.c)
     src/prof.c           # NHL_PROF sampling profiler (debug aid)
     ${RECOMP_GEN_SOURCES})
+set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME CenterIce)
 target_include_directories(${PROJECT_NAME} PRIVATE
     src src/recomp ${XBOXRECOMP_DIR}/include ${XBOXRECOMP_DIR}/src/kernel ${XBOXRECOMP_DIR}/src/input
     ${NHL_IMGUI_DIR} ${NHL_IMGUI_DIR}/backends ${LIVE_DIR})
